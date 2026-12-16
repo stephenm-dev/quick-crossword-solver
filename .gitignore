@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+.env*
+!.env.example
+.vercel/
+*.log
+.DS_Store
+playwright-report/
+test-results/
+__pycache__/
+
+cluefold-source.zip

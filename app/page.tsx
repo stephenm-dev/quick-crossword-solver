@@ -1,0 +1,50 @@
+import { Faq, Tool, MoreTools, Schema } from "@/components/Content";
+import { absolute, meta } from "@/lib/seo";
+
+export const metadata = meta(
+  "/",
+  "Crossword Solver UK – Find Answers by Clue or Letters | Cluefold",
+  "Solve a crossword clue with known letters or a pattern, unscramble anagrams and try a daily puzzle. Free to use, with British English first.",
+);
+
+export default function Home() {
+  return (
+    <>
+      <Schema
+        value={{
+          "@type": "WebSite",
+          name: "Cluefold",
+          url: absolute("/"),
+          inLanguage: "en-GB",
+        }}
+      />
+      <Tool
+        title="Crossword Solver"
+        subtitle="Enter a clue, known letters or both to find possible answers."
+        initial={{ mode: "crossword" }}
+        path="/"
+      />
+      <MoreTools />
+      <Faq
+        items={[
+          [
+            "How do I find a crossword answer with missing letters?",
+            "Choose the answer length and fill in the letters you already know. Leave the other tiles empty. You can also paste a pattern like C?L?U? into a tile to look for six-letter words such as COLOUR.",
+          ],
+          [
+            "Can I search with just a clue?",
+            "Yes. Leave the tiles and answer length untouched to search all lengths. Clue matches come from a collection of clues, synonyms and definitions. Words labelled “Letters only” fit the pattern but have no matching clue in our collection.",
+          ],
+          [
+            "How do I change the spelling preference?",
+            "British English is selected by default. Choose American English in the language menu to change which spellings are prioritised. Both spellings can appear in results.",
+          ],
+          [
+            "Where are my words saved?",
+            "The bookmark beside a result saves that word in this browser. Your saved words, history and daily puzzle progress stay on this device. Clearing site data removes them.",
+          ],
+        ]}
+      />
+    </>
+  );
+}

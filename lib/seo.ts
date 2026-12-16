@@ -1,0 +1,50 @@
+import type { Metadata } from "next";
+export const site = new URL(
+  process.env.NEXT_PUBLIC_SITE_URL || "https://cluefold.co.uk",
+);
+export const absolute = (path: string) => new URL(path, site).href;
+
+export function meta(
+  path: string,
+  title: string,
+  description: string,
+  noindex = false,
+): Metadata {
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      type: "website",
+      siteName: "Cluefold",
+      locale: "en_GB",
+      title,
+      description,
+      url: path,
+    },
+    robots: noindex ? { index: false, follow: true } : undefined,
+  };
+}
+export const coreLinks = [
+  ["/crossword-solver", "Crossword Solver"],
+  ["/crossword-solver/missing-letters", "Missing Letter Finder"],
+  ["/anagram-solver", "Anagram Solver"],
+  ["/word-finder", "Word Finder"],
+  ["/daily-crossword", "Daily Puzzle"],
+  ["/daily-crossword/archive", "Puzzle Archive"],
+];
+export const resources = [
+  ["/how-to-solve-crosswords", "How to Solve Crosswords"],
+  ["/crossword-tips", "Crossword Tips and Guides"],
+  ["/dictionary-sources", "Dictionary Sources"],
+  ["/about", "About Us"],
+  ["/contact", "Contact"],
+];
+export const lists = [
+  ["/5-letter-words", "5-letter words"],
+  ["/6-letter-words", "6-letter words"],
+  ["/7-letter-words", "7-letter words"],
+  ["/words-starting-with/a", "Words starting with A"],
+  ["/words-ending-in/ing", "Words ending in ING"],
+  ["/words-containing/tion", "Words containing TION"],
+];

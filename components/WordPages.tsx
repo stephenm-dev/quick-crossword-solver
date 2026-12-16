@@ -1,0 +1,243 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import {
+  getClues,
+  getDefinition,
+  getRelatedWords,
+  getWords,
+} from "@/lib/dictionary";
+import { wordLists, featuredWords } from "@/lib/catalogue";
+import { absolute, lists } from "@/lib/seo";
+import { Breadcrumbs, Faq, Schema } from "./Content";
+import { LinkList } from "./Guides";
+import { WordActions } from "./Results";
+import { Solver } from "./Solver";
+import { Spelling } from "./Navigation";
+
+type List = (typeof wordLists)[number];
+export function wordsFor({
+  query: { length, startsWith, endsWith, contains },
+}: List) {
+  return getWords().filter(
+    (w) =>
+      (!length || w.length === length) &&
+      (!startsWith || w.startsWith(startsWith)) &&
+      (!endsWith || w.endsWith(endsWith)) &&
+      (!contains || w.includes(contains)),
+  );
+}
+function Chips({ words }: { words: string[] }) {
+  return (
+    <ul className="chips">
+      {words.map((w) => (
+        <li key={w}>
+          {featuredWords.includes(w) ? (
+            <Link href={"/word/" + w.toLowerCase()}>{w}</Link>
+          ) : (
+            w
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function ListPage({ list }: { list: List }) {
+  const { query, title, slug } = list;
+  const words = wordsFor(list);
+  if (words.length === 0) notFound();
+  const { length, startsWith, endsWith, contains } = query;
+  const count = words.length.toLocaleString("en-GB");
+  const example =
+    words.find((w) => w.length >= 5 && getClues(w).length > 0) ?? words[0];
+  const pattern = example
+    .split("")
+    .map((l, i) => (i % 2 ? "?" : l))
+    .join("");
+  const groups: Record<string, number> = {};
+  for (const word of words) {
+    const key = length ? word[0] : word.length + " letters";
+    groups[key] = (groups[key] || 0) + 1;
+  }
+  const top = Object.entries(groups)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4);
+  const condition = length
+    ? "exactly " + length + " letters"
+    : startsWith
+      ? "an initial " + startsWith
+      : endsWith
+        ? "the ending " + endsWith
+        : contains + " in that order";
+  const preview = words.slice(0, 42);
+  const lengthName = [
+    "",
+    "",
+    "",
+    "Three",
+    "Four",
+    "Five",
+    "Six",
+    "Seven",
+    "Eight",
+    "Nine",
+    "Ten",
+    "Eleven",
+    "Twelve",
+  ][length || 0];
+  const wordTitle = length ? lengthName + " letter words" : title;
+  return (
+    <>
+      <Breadcrumbs
+        items={[
+          ["/word-finder", "Word Finder"],
+          ["/" + slug, title],
+        ]}
+      />
+      <div className="intro">
+        <div>
+          <h1>{title}</h1>
+          <p>
+            Explore {count} dictionary words with {condition}. Add a filter to
+            narrow the list.
+          </p>
+        </div>
+        <Spelling />
+      </div>
+      <div className="list-page">
+        <section className="panel preview">
+          <h2>{wordTitle} to try</h2>
+          <p className="small">
+            A selection ordered by familiarity, with British spellings
+            preferred.
+          </p>
+          <Chips words={preview} />
+          <h3>{length ? "Frequent first letters" : "Most common lengths"}</h3>
+          <dl>
+            {top.map(([group, n]) => (
+              <div key={group}>
+                <dt>{group}</dt>
+                <dd>{n.toLocaleString("en-GB")} words</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <div className="min-w-0">
+          <h2>Filter these words</h2>
+          <Solver initial={query} key={slug} />
+        </div>
+      </div>
+      <Schema
+        value={{
+          "@type": "ItemList",
+          name: title,
+          itemListElement: preview.map((name, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            name,
+          })),
+        }}
+      />
+      <div className="reading">
+        <h2>Try a crossword pattern</h2>
+        <p>
+          Enter <strong>{pattern}</strong> in the pattern field to find answers
+          such as <strong>{example}</strong>.{" "}
+          {getClues(example)[0] && (
+            <>A clue for this word is “{getClues(example)[0]}”. </>
+          )}
+          For additional clue matching, try the{" "}
+          <Link href="/crossword-solver/missing-letters">
+            missing letter finder
+          </Link>
+          .
+        </p>
+        <LinkList
+          links={[
+            ["/word-finder", "Browse all lists"],
+            ...lists.filter(([url]) => url !== "/" + slug),
+          ]}
+        />
+      </div>
+      <Faq
+        items={[
+          [
+            `How many words have ${condition}?`,
+            `Cluefold has ${count} word forms with ${condition}, including inflections. Select Find Words to browse the full list in pages.`,
+          ],
+          [
+            "Can I exclude a letter?",
+            "Yes. Type each letter you want to avoid into Exclude letters. Clear any conflicting filters before searching.",
+          ],
+        ]}
+      />
+    </>
+  );
+}
+
+export function WordPage({ word }: { word: string }) {
+  const definition = getDefinition(word);
+  const clues = getClues(word);
+  if (!definition || !clues.length) notFound();
+  const path = "/word/" + word.toLowerCase();
+  const pattern = word
+    .split("")
+    .map((letter, i) => (i % 2 ? "?" : letter))
+    .join("");
+  const related = getRelatedWords(word);
+  return (
+    <div className="narrow">
+      <Breadcrumbs
+        items={[
+          ["/word", "Words"],
+          [path, word],
+        ]}
+      />
+      <Schema
+        value={{
+          "@type": "DefinedTerm",
+          name: word,
+          description: definition,
+          url: absolute(path),
+        }}
+      />
+      <section className="panel word-page">
+        <div className="flex items-center justify-between flex-wrap">
+          <h1>{word}</h1>
+          <WordActions entry={{ word, definition, match: "clue" }} />
+        </div>
+        <p className="small">
+          {word.length} letters ·{" "}
+          <Link href="/dictionary-sources">WordNet 3.0</Link>
+        </p>
+        <p className="my-5 text-xl">{definition}</p>
+        <h2>Crossword clues for {word}</h2>
+        <ul>
+          {clues.slice(0, 6).map((clue) => (
+            <li key={clue}>
+              {clue} ({word.length})
+            </li>
+          ))}
+        </ul>
+        {!!related.length && (
+          <>
+            <h2>Related words and spellings</h2>
+            <Chips words={related} />
+          </>
+        )}
+      </section>
+      <h2 className="mt-10 mb-5">Find similar answers</h2>
+      <Solver key={word} initial={{ mode: "crossword", pattern }} />
+      <LinkList
+        links={[
+          ["/" + word.length + "-letter-words", word.length + "-letter words"],
+          [
+            "/words-starting-with/" + word[0].toLowerCase(),
+            "Words starting with " + word[0],
+          ],
+          ["/anagram-solver", "Anagram Solver"],
+        ]}
+      />
+    </div>
+  );
+}

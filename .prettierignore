@@ -1,0 +1,7 @@
+.next/
+test-results/
+node_modules/
+next-env.d.ts
+public/
+data/
+lib/puzzles.ts

@@ -1,0 +1,150 @@
+.privacy-link {
+  min-height: 44px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.privacy-panel {
+  margin: auto;
+  width: min(450px, 92vw);
+  max-height: 90dvh;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: clamp(20px, 5vw, 32px);
+  text-align: left;
+}
+
+.privacy-panel::backdrop {
+  background: rgb(18 14 42 / 45%);
+}
+
+.privacy-panel .privacy-heading,
+.privacy-panel label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.privacy-panel .privacy-heading {
+  justify-content: space-between;
+}
+.privacy-panel .privacy-heading h2 {
+  font-size: 1.6rem;
+  margin: 0;
+}
+.privacy-panel .privacy-heading button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.privacy-panel label {
+  font-weight: 700;
+  font-size: 1rem;
+  min-height: 44px;
+  cursor: pointer;
+  margin-top: 12px;
+}
+.privacy-panel input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--purple);
+  flex-shrink: 0;
+}
+.privacy-panel p {
+  margin: 6px 0 14px;
+  line-height: 1.5;
+  font-size: 1rem;
+  color: var(--muted);
+}
+.privacy-panel p a {
+  color: var(--purple);
+  text-decoration: underline;
+}
+.privacy-panel .privacy-save {
+  background: #532ca2;
+  color: #fff;
+  padding: 13px 18px;
+  font-weight: 700;
+  font-size: 1rem;
+  border-radius: 12px;
+  width: 100%;
+}
+
+/* Reserve the final unit and label before hydration, including when consent is pending. */
+.ad-space {
+  width: 100%;
+  container-type: inline-size;
+}
+.ad-reserved {
+  --width: 250px;
+  --height: 100px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 24px;
+  margin-inline: auto;
+  width: var(--width);
+  min-height: calc(var(--height) + 24px);
+  box-sizing: content-box;
+  padding-block: 32px;
+}
+.ad-reserved .adsbygoogle {
+  display: block;
+  width: var(--width);
+  height: var(--height);
+}
+@container (width < 250px) {
+  .ad-reserved {
+    display: none;
+  }
+}
+@container (width >= 300px) {
+  .ad-reserved {
+    --width: 300px;
+  }
+}
+@container (width >= 320px) {
+  .ad-reserved {
+    --width: 320px;
+  }
+}
+@container (width >= 468px) {
+  .ad-reserved {
+    --width: 468px;
+    --height: 60px;
+  }
+}
+@container (width >= 728px) {
+  .ad-reserved {
+    --width: 728px;
+    --height: 90px;
+  }
+}
+.ad-sidebar .ad-reserved {
+  --height: 250px;
+  --width: 250px;
+}
+@container (width >= 300px) {
+  .ad-sidebar .ad-reserved {
+    --width: 300px;
+  }
+}
+@media (width < 768px) {
+  .ad-below-solver {
+    display: none;
+  }
+}
+@media (width < 1024px) {
+  .ad-sidebar {
+    display: none;
+  }
+}
+@media (width >= 768px) {
+  .ad-mobile {
+    display: none;
+  }
+}
