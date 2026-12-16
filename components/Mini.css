@@ -1,0 +1,218 @@
+.mini-card {
+  padding: clamp(16px, 3vw, 28px);
+  container-type: inline-size;
+}
+.mini-date {
+  color: var(--muted);
+  margin-block: 10px 24px;
+}
+.mini-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 34px;
+}
+.mini-current {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 90px;
+  background: var(--lavender);
+  border-radius: 12px;
+  padding: 8px 0;
+  text-align: center;
+  margin-bottom: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.mini-current strong {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--purple);
+  margin-bottom: 2px;
+}
+.mini-current .icon-button {
+  flex: none;
+  color: var(--purple);
+}
+.mini-current .icon-button:hover:enabled {
+  background: var(--card);
+}
+.mini-grid {
+  --grid-ink: #37285a;
+  background: var(--grid-ink);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  overflow: hidden;
+}
+html[data-theme="dark"] .mini-grid {
+  --grid-ink: #110c22;
+  outline: 1px solid var(--input-line);
+}
+.mini-square {
+  background: var(--card);
+  display: grid;
+  position: relative;
+  aspect-ratio: 1;
+  cursor: text;
+  min-width: 0;
+}
+.mini-square span {
+  position: absolute;
+  top: 2%;
+  left: 7%;
+  font-size: clamp(11px, 2.6cqi, 14px);
+  font-weight: 650;
+  pointer-events: none;
+}
+.mini-square input {
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  color: inherit;
+  font-size: clamp(22px, 6.2cqi, 32px);
+  font-weight: 700;
+  padding: 6% 0 0;
+  border-radius: 0;
+}
+.mini-square[data-active="true"] {
+  background: var(--lavender);
+}
+.mini-square[data-selected="true"] {
+  background: var(--yellow);
+  color: #201d3e;
+}
+.mini-square input:focus {
+  outline: 3px solid #6132ca;
+  outline-offset: -3px;
+}
+.mini-square input::selection {
+  color: inherit;
+  background: transparent;
+}
+.mini-square input[aria-invalid="true"] {
+  text-decoration: underline 3px;
+  text-underline-offset: 3px;
+  color: #ab193c;
+}
+html[data-theme="dark"]
+  .mini-square:not([data-selected="true"])
+  input[aria-invalid="true"] {
+  color: #ffacb8;
+}
+.mini-square[data-hint="true"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  pointer-events: none;
+  border-width: 0 14px 14px 0;
+  border-style: solid;
+  border-color: transparent #de8b0c transparent transparent;
+}
+.mini-actions,
+.mini-finish {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+.mini-actions button {
+  flex: 1;
+  font-size: 0.94rem;
+  padding-inline: 6px;
+  gap: 6px;
+}
+.mini-status {
+  font-weight: 600;
+  margin-top: 12px;
+  text-align: center;
+}
+.mini-status:empty {
+  display: none;
+}
+.mini-finish {
+  flex-direction: column;
+  align-items: stretch;
+}
+.mini-finish > p:first-child {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: center;
+  color: var(--purple);
+  font-weight: 650;
+}
+.mini-lists h2 {
+  font-size: 1.7rem;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 8px;
+}
+.mini-lists section + section {
+  margin-top: 24px;
+}
+.mini-lists button {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 12px;
+  min-height: 46px;
+  line-height: 1.45;
+  border-radius: 9px;
+  align-items: baseline;
+}
+.mini-lists button:hover {
+  background: var(--tile);
+}
+.mini-lists button[aria-pressed="true"] {
+  background: var(--lavender);
+  font-weight: 600;
+}
+.mini-lists strong,
+.mini-lists b {
+  color: var(--purple);
+}
+.mini-lists strong {
+  width: 1.1em;
+  flex: none;
+  text-align: center;
+}
+.mini-help {
+  font-size: 0.92rem;
+  color: var(--muted);
+  line-height: 1.6;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  margin-top: 22px;
+}
+.mini-loading {
+  min-height: 530px;
+  display: grid;
+  place-items: center;
+}
+@container (max-width:600px) {
+  .mini-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .mini-layout > div:first-child {
+    width: min(100%, 385px);
+    margin: auto;
+  }
+  .mini-current {
+    min-height: 78px;
+  }
+}
+@container (max-width:300px) {
+  .mini-actions button {
+    font-size: 0.875rem;
+  }
+  .mini-actions svg {
+    display: none;
+  }
+}

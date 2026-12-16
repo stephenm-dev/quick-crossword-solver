@@ -270,3 +270,106 @@ test("only possible lengths are loaded, overlapping requests share work and fail
   await engine({ mode: "anagram", letters: "ABCD" });
   assert.deepEqual(requested, [6, 6, 2, 3, 4]);
 });
+
+test("anagram crossing letters are fixed and word unscrambler can retain the original arrangement", async () => {
+  const query: SearchQuery = { mode: "anagram", letters: "LISTEN" };
+  assert.deepEqual(words(await search({ ...query, pattern: "SI????" })), [
+    "SILENT",
+  ]);
+  assert.ok(
+    words(await search({ ...query, includeOriginal: true })).includes("LISTEN"),
+  );
+  assert.ok(!words(await search(query)).includes("LISTEN"));
+  assert.deepEqual(
+    await search({ ...query, length: 4, pattern: "SI????" }),
+    [],
+  );
+  assert.ok(
+    !words(await search({ ...query, pattern: "SI___ " })).includes("TINSEL"),
+  );
+  const shortened = await search({ ...query, pattern: "?IN?" });
+  assert.ok(shortened.some((r) => r.word === "LINE"));
+  assert.ok(
+    shortened.every((r) => r.match === "shorter" && /^.[I][N].$/.test(r.word)),
+  );
+});
+
+test("up to two blank tiles can fill missing letters, including repeats and known crossings", async () => {
+  const query: SearchQuery = { mode: "anagram", letters: "ST?NE" };
+  const result = await search(query);
+  assert.equal(result[0].word, "STONE");
+  assert.deepEqual(result[0].blanks, [2]);
+  assert.ok(result.some((r) => r.word === "NET" && !r.blanks));
+  const repeat = await search({ ...query, letters: "A?L?P", pattern: "APPLE" });
+  assert.deepEqual(repeat[0].blanks, [2, 4]);
+  assert.equal(repeat[0].match, "exact");
+  const pair = await search({ ...query, letters: "??" });
+  assert.ok(pair.length);
+  assert.ok(
+    pair.every((r) => r.blanks?.join(",") === "0,1" && r.word.length === 2),
+  );
+  assert.deepEqual(await search({ ...query, letters: "A???P" }), []);
+  assert.deepEqual(
+    await search({ ...query, letters: "A?XXX", pattern: "APPLE" }),
+    [],
+  );
+  assert.deepEqual(await search({ ...query, letters: "A?", length: 3 }), []);
+});
+
+test("blank matching agrees with a separate letter-count implementation for every result", async () => {
+  const dir = ["??", "A?A", "B?QQ", "R?A?", "D??L", "NO?T?"];
+  const rows = [2, 3, 4, 5]
+    .flatMap(readDictionary)
+    .filter((row) => row[2] !== "name");
+  for (const letters of dir) {
+    const blanks = letters.split("?").length - 1;
+    const fits = rows
+      .filter(([word]) => {
+        let missing = 0;
+        for (const c of new Set(word)) {
+          missing += Math.max(
+            0,
+            word.split(c).length - letters.split(c).length,
+          );
+        }
+        return missing <= blanks;
+      })
+      .map((row) => row[0]);
+    const result = await search({ mode: "anagram", letters });
+    assert.deepEqual(new Set(words(result)), new Set(fits));
+    for (const { word, blanks: indices = [] } of result) {
+      assert.ok(indices.length <= blanks);
+      let pool = letters;
+      for (let i = 0; i < word.length; i++) {
+        const take = indices.includes(i) ? "?" : word[i];
+        assert.ok(pool.includes(take));
+        pool = pool.replace(take, "");
+      }
+    }
+  }
+});
+
+test("double-letter and no-vowel lists intersect with other finder filters", async () => {
+  const doubles = await search({
+    mode: "finder",
+    double: true,
+    startsWith: "AP",
+    length: 5,
+  });
+  assert.ok(words(doubles).includes("APPLE"));
+  assert.ok(
+    doubles.every(
+      (r) =>
+        /([A-Z])\1/.test(r.word) &&
+        r.word.startsWith("AP") &&
+        r.word.length === 5,
+    ),
+  );
+  const noVowels = await search({ mode: "finder", noVowels: true });
+  assert.ok(words(noVowels).includes("RHYTHM"));
+  assert.ok(noVowels.every((r) => !/[AEIOU]/.test(r.word)));
+  assert.deepEqual(
+    await search({ mode: "finder", noVowels: true, required: "A" }),
+    [],
+  );
+});

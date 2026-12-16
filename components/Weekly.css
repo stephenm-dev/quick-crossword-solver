@@ -1,0 +1,154 @@
+.weekly-panel {
+  overflow: hidden;
+  container-type: inline-size;
+}
+.weekly-date {
+  color: var(--muted);
+  margin-block: 10px 24px;
+}
+.weekly-loading {
+  min-height: 440px;
+  display: grid;
+  place-items: center;
+}
+.weekly-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+}
+.weekly-steps button {
+  display: flex;
+  text-align: left;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 22px 10px;
+}
+.weekly-steps button:focus-visible {
+  outline-offset: -5px;
+}
+.weekly-steps button + button {
+  border-left: 1px solid var(--line);
+}
+.weekly-steps button:hover {
+  background: var(--tile);
+}
+.weekly-steps button[aria-pressed="true"] {
+  background: var(--lavender);
+  box-shadow: inset 0 -3px var(--purple);
+}
+.weekly-number {
+  width: 36px;
+  height: 36px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--tile);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+.weekly-steps button[aria-pressed="true"] .weekly-number {
+  background: var(--button);
+  color: #fff;
+  border-color: transparent;
+}
+.weekly-steps button .weekly-number:has(svg) {
+  background: var(--yellow);
+  color: #201d3e;
+}
+.weekly-steps b {
+  display: block;
+  font-size: 1.05rem;
+}
+.weekly-steps small {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.weekly-round {
+  text-align: center;
+  margin: auto;
+  max-width: 460px;
+  padding: 30px 16px 34px;
+}
+.weekly-progress {
+  font-size: 0.94rem;
+  color: var(--muted);
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+.weekly-round h2 {
+  font-size: clamp(1.4rem, 5cqi, 1.9rem);
+  margin-bottom: 24px;
+  line-height: 1.25;
+}
+.weekly-round .letter-tiles {
+  justify-content: center;
+}
+.weekly-round .letter-tiles input {
+  flex-basis: 56px;
+  height: clamp(44px, 15cqi, 58px);
+}
+.weekly-round .primary {
+  width: 100%;
+}
+.weekly-round .daily-hint {
+  margin-top: 18px;
+}
+.weekly-award {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 20px 0;
+  font-weight: 700;
+}
+.weekly-award svg {
+  color: #bb7703;
+  fill: var(--yellow);
+}
+.weekly-rack {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--purple);
+  letter-spacing: 0.3em;
+  margin: 0 -0.3em 8px 0;
+}
+.weekly-rules {
+  margin-top: 26px;
+}
+.weekly-rules h2 {
+  font-size: 1.7rem;
+}
+.weekly-rules p {
+  color: var(--muted);
+  margin-top: 12px;
+  line-height: 1.65;
+}
+@container (max-width:570px) {
+  .weekly-steps button {
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+    justify-content: flex-start;
+    padding: 14px 5px;
+  }
+  .weekly-steps b {
+    font-size: 0.92rem;
+    line-height: 1.2;
+  }
+  .weekly-steps small {
+    font-size: 0.83rem;
+  }
+  .weekly-number {
+    width: 28px;
+    height: 28px;
+    font-size: 0.88rem;
+  }
+  .weekly-round {
+    padding-block: 24px;
+  }
+  .weekly-round .letter-tiles {
+    gap: 5px;
+  }
+}

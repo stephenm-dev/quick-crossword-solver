@@ -1,4 +1,4 @@
-"""Rebuild Cluefold's local search shards with Python 3 and no third-party packages."""
+"""Rebuild Quick Crossword Solver's local search shards with Python 3 and no third-party packages."""
 
 import argparse
 import hashlib
@@ -36,7 +36,42 @@ PREFERRED = {
     "WATER": "07935504", "WHALE": "02062744", "QUEEN": "10499355",
     "ORANGE": "07747607", "AVON": "09211944", "RHINE": "09408540",
     "SEINE": "09429752", "SEVERN": "09430771", "BERLIN": "08769645",
+    "ACE": "02673291", "TABLE": "04379243", "OAK": "12268246",
+    "MANCHESTER": "08876975", "BIRMINGHAM": "08877613", "OXFORD": "08877807",
+    "CAMBRIDGE": "08878016", "KENT": "08882934", "SURREY": "08884961",
+    "ABERDEEN": "08892186", "LOCH": "09341874", "TRENT": "09461515",
+    "WIGHT": "09479238", "ICE_CREAM": "07614500",
+    "GREAT_BRITAIN": "08858942", "HOT_DOG": "07697537", "PINT": "13621850",
+    "AT_HOME": "00098166", "MERRY-GO-ROUND": "02966193",
+    "BREAK_DOWN": "00434374", "MAKE_UP": "01634424",
+    "JUMPER": "04370048", "BOOT": "02873244", "BONNET": "03530910",
+    "FOOTBALL": "00468480", "CRICKET": "00476389", "BISCUIT": "07635155",
+    "LIFT": "03281145", "BANK": "08420278", "BOBBY": "09862621",
+    "KITE": "01608432",
 }
+
+# Leave out ambiguous or irrelevant WordNet senses for these specific clues.
+OMIT_SENSES = {
+    "TAY", "DOVER", "NORFOLK", "DURHAM", "WYE", "WEMBLEY",
+    "BIG_BEN", "ON_AIR", "BOXING_DAY", "HALF-TIME",
+}
+PHRASE_NAMES = {
+    "BAKER STREET", "BIG BEN", "BOXING DAY", "CHARING CROSS", "EAST END",
+    "HYDE PARK", "KING CHARLES", "LONDON EYE", "ROYAL MAIL", "SOUTH BANK",
+    "TOWER BRIDGE", "WEST END",
+}
+
+
+def eligible_phrase(lemma, forms, tagged):
+    """Limit untagged specialist terms by favouring familiar component words."""
+    if not re.fullmatch(r"[A-Z]+(?:[-_][A-Z]+)+", lemma):
+        return False
+    if len(re.sub("[-_]", "", lemma)) > 20:
+        return False
+    return tagged or all(
+        part in {"I", "A"} or forms.get(part, (100,))[0] <= 30
+        for part in re.split("[-_]", lemma)
+    )
 
 
 def source(name, cache):
@@ -83,8 +118,9 @@ def word_forms(cache):
     return forms, license_text
 
 
-def read_wordnet(cache, forms):
+def read_wordnet(cache, forms, phrases):
     glosses, aliases, counts = {}, defaultdict(set), defaultdict(int)
+    reviewed = set(phrases)
     with zipfile.ZipFile(source("wordnet.zip", cache)) as db:
         license_text = db.read("wordnet/LICENSE").decode()
         senses = {}
@@ -93,7 +129,9 @@ def read_wordnet(cache, forms):
             sense, offset, order, count = row.split()
             word, sense_id = sense.split("%", 1)
             word = word.upper()
-            if word in forms:
+            if word in OMIT_SENSES:
+                continue
+            if word in forms or word in reviewed or eligible_phrase(word, forms, int(count) > 0):
                 senses[word, sense_id[0], offset] = (int(order), int(count))
                 counts[word] += int(count)
         for pos in ["noun", "verb", "adj", "adv"]:
@@ -107,11 +145,24 @@ def read_wordnet(cache, forms):
                          for w in fields[4:4 + 2 * int(size, 16):2]]
                 # Omit illustrations of usage. Leave the dictionary's wording intact.
                 gloss = re.split(r';\s*"', gloss.strip(), maxsplit=1)[0].strip()
+                # A few source examples omit the opening quotation mark.
+                if gloss.endswith('"') and gloss.count('"') == 1:
+                    gloss = gloss.removesuffix('"').rsplit('; ', 1)[0]
                 if len(gloss) > 180:
                     gloss = gloss[:177].rsplit(" ", 1)[0] + "…"
                 for lemma in words:
                     key = lemma.upper()
+                    if key in OMIT_SENSES:
+                        continue
                     if key not in forms:
+                        if (key, tags[tag], offset) not in senses or ("_" not in key and "-" not in key):
+                            continue
+                        order, count = senses[key, tags[tag], offset]
+                        quality = (PREFERRED.get(key) == offset, count, -order, tag == "n")
+                        if key not in glosses or quality > glosses[key][0]:
+                            glosses[key] = (quality, gloss)
+                            flag = "name" if lemma[0].isupper() else ""
+                            phrases[key] = (20 if key in reviewed else 50, flag)
                         continue
                     proper = forms[key][1] == "name"
                     if not proper and lemma[0].isupper() and PREFERRED.get(key) != offset:
@@ -158,18 +209,31 @@ def extra_entries(forms):
 def main(cache):
     forms, scowl = word_forms(cache)
     extras, notices = extra_entries(forms)
-    glosses, aliases, counts, wordnet = read_wordnet(cache, forms)
+    phrases = {}
+    for phrase, hints in json.loads((ROOT / "data" / "phrases.json").read_text()).items():
+        if (not re.fullmatch(r"[A-Z]+(?:[- ][A-Z]+)+", phrase)
+                or len(re.sub("[- ]", "", phrase)) > 20
+                or not isinstance(hints, list) or not hints
+                or not all(isinstance(hint, str) and hint.strip() for hint in hints)):
+            raise ValueError(f"Invalid phrase entry: {phrase}")
+        phrases[phrase.replace(" ", "_")] = (20, "name" if phrase in PHRASE_NAMES else "")
+    glosses, aliases, counts, wordnet = read_wordnet(cache, forms, phrases)
     shards = defaultdict(list)
-    for word, (band, flag) in sorted(forms.items()):
-        if flag == "name" and word not in glosses and word not in extras:
-            continue
+
+    def make_row(word, band, flag):
         # Tagged sense frequency breaks ties within SCOWL's commonness bands.
         frequency = (80 - band) * 10 + min(49, round(math.log2(1 + counts[word]) * 4))
         definition = extras.get(word, {}).get("definition", glosses.get(word, (None, ""))[1])
-        row = [word, frequency, flag, definition, "|".join(sorted(aliases.get(word, set())))]
+        row = [word.replace("_", " "), frequency, flag, definition, "|".join(sorted(aliases.get(word, set())))]
         while row[-1] == "":
             row.pop()
-        shards[len(word)].append(row)
+        return row
+
+    for word, (band, flag) in sorted(forms.items()):
+        if flag == "name" and word not in glosses and word not in extras:
+            continue
+        shards[len(word)].append(make_row(word, band, flag))
+    phrase_rows = [make_row(key, *value) for key, value in sorted(phrases.items())]
 
     vocabulary = {row[0] for rows in shards.values() for row in rows}
     clues = json.loads((ROOT / "data" / "clues.json").read_text())
@@ -184,13 +248,13 @@ def main(cache):
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "SCOWL.txt").write_text(scowl)
     (OUT / "WordNet.txt").write_text(wordnet)
-    for length, rows in sorted(shards.items()):
+    for length, rows in [*sorted(shards.items()), ("phrases", phrase_rows)]:
         # Preserve both upstream notices even if a shard is copied on its own.
         path = OUT / f"{length}.json"
         path.write_text(json.dumps({"notices": [scowl, wordnet, *notices], "rows": rows},
                                    ensure_ascii=False, separators=(",", ":")))
     definitions = sum(1 for rows in shards.values() for row in rows if len(row) > 3 and row[3])
-    print(f"{len(vocabulary):,} forms, {definitions:,} definitions, "
+    print(f"{len(vocabulary):,} forms, {definitions:,} definitions, {len(phrase_rows):,} phrases, "
           f"{sum(map(len, clues.values())):,} editorial clues")
 
 

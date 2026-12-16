@@ -1,6 +1,7 @@
 "use client";
 
 import Script from "next/script";
+import { allowsMetrics, recordAdTiming } from "@/lib/analytics";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   getPermission,
@@ -24,12 +25,18 @@ export function AdSlot({ placement }: { placement: Placement }) {
   if (!hasSlot(slot)) return null;
   return (
     <div className={`ad-space ad-${placement}`}>
-      <ReservedSpace slot={slot!} />
+      <ReservedSpace slot={slot!} placement={placement} />
     </div>
   );
 }
 
-function ReservedSpace({ slot }: { slot: string }) {
+function ReservedSpace({
+  slot,
+  placement,
+}: {
+  slot: string;
+  placement: Placement;
+}) {
   const permission = useSyncExternalStore(
     subscribeAds,
     getPermission,
@@ -60,12 +67,37 @@ function ReservedSpace({ slot }: { slot: string }) {
 
   return (
     <div className="ad-reserved" ref={element}>
-      {visible && permission === "granted" && <DisplayAd slot={slot} />}
+      {visible && permission === "granted" && (
+        <DisplayAd slot={slot} placement={placement} />
+      )}
     </div>
   );
 }
 
-function DisplayAd({ slot }: { slot: string }) {
+function DisplayAd({
+  slot,
+  placement,
+}: {
+  slot: string;
+  placement: Placement;
+}) {
+  const unit = useRef<HTMLModElement>(null);
+  useEffect(() => {
+    const node = unit.current;
+    if (!node || !allowsMetrics() || getPermission() !== "granted") return;
+    const start = performance.now();
+    const observer = new MutationObserver(() => {
+      const state = node.dataset.adStatus;
+      if (!state) return;
+      observer.disconnect();
+      recordAdTiming(placement, state, performance.now() - start);
+    });
+    observer.observe(node, {
+      attributes: true,
+      attributeFilter: ["data-ad-status"],
+    });
+    return () => observer.disconnect();
+  }, [placement]);
   const requested = useRef(false);
   useEffect(() => {
     if (requested.current || getPermission() !== "granted") return;
@@ -80,6 +112,7 @@ function DisplayAd({ slot }: { slot: string }) {
     <>
       <span>Advertisement</span>
       <ins
+        ref={unit}
         className="adsbygoogle"
         data-ad-client={publisher}
         data-ad-slot={slot}

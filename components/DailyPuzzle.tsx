@@ -34,25 +34,19 @@ import {
   type Play,
   type Plays,
 } from "@/lib/daily";
+import {
+  Achievements,
+  dateLabel,
+  PuzzleLinks,
+  useLondonDay,
+} from "./Achievements";
 import "./daily.css";
 
 const archive = "/daily-crossword/archive";
 const daily = "/daily-crossword";
 
-function dateLabel(day: string, year = false) {
-  return new Intl.DateTimeFormat("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    ...(year ? { year: "numeric" } : {}),
-    timeZone: "UTC",
-  })
-    .format(new Date(day))
-    .replace(" ", ", ");
-}
-
 function usePuzzles() {
-  const [today, setToday] = useState("");
+  const today = useLondonDay();
   const [plays, setPlays] = useState<Plays>({});
   const [temporary, setTemporary] = useState(false);
 
@@ -67,24 +61,10 @@ function usePuzzles() {
     function sync(event: StorageEvent) {
       if (event.key === dailyKey || event.key === null) restorePlays();
     }
-    let timer: number;
-    function update() {
-      clearTimeout(timer);
-      const now = Date.now();
-      const day = londonDay(now);
-      setToday(day);
-      timer = window.setTimeout(update, nextMidnight(day) - now + 10);
-    }
-    update();
     restorePlays();
     window.addEventListener("storage", sync);
-    document.addEventListener("visibilitychange", update);
-    window.addEventListener("pageshow", update);
     return () => {
-      clearTimeout(timer);
       window.removeEventListener("storage", sync);
-      document.removeEventListener("visibilitychange", update);
-      window.removeEventListener("pageshow", update);
     };
   }, []);
 
@@ -315,7 +295,7 @@ function Stats({ plays, today }: { plays: Plays; today: string }) {
   ];
   return (
     <section className="daily-stats">
-      <h2>Your puzzle stats</h2>
+      <h2>Your daily puzzle stats</h2>
       <dl>
         {labels.map(([value, label]) => (
           <div key={label}>
@@ -333,6 +313,7 @@ function Stats({ plays, today }: { plays: Plays; today: string }) {
         Past puzzles count towards your total, but can’t extend a streak. Stats
         stay in this browser.
       </p>
+      <Achievements stats={stats} />
     </section>
   );
 }
@@ -418,7 +399,7 @@ export function DailyPuzzle({
       </section>
       {!compact && (
         <>
-          <nav aria-label="More daily puzzles" className="daily-nav">
+          <PuzzleLinks current="daily">
             <Link href={archive}>
               <CalendarDays size={19} aria-hidden />
               Puzzle archive
@@ -428,7 +409,7 @@ export function DailyPuzzle({
                 Today’s puzzle <ChevronRight size={18} aria-hidden />
               </Link>
             )}
-          </nav>
+          </PuzzleLinks>
           {today && <Stats plays={plays} today={today} />}
         </>
       )}

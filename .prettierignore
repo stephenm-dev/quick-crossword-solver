@@ -5,3 +5,4 @@ next-env.d.ts
 public/
 data/
 lib/puzzles.ts
+lib/mini-grids.ts

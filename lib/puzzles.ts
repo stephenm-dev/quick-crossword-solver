@@ -1,4 +1,4 @@
-// Original Cluefold daily clues. Each row holds the answer, clue and an extra hint.
+// Original Quick Crossword Solver daily clues. Each row holds the answer, clue and an extra hint.
 type Puzzle = readonly [answer: string, clue: string, hint: string];
 
 // Keep published editions in their original order. New editions can start on any future date.

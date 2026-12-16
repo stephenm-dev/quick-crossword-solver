@@ -1,3 +1,4 @@
+import { brand } from "@/lib/brand";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -16,11 +17,13 @@ import { Spelling } from "./Navigation";
 
 type List = (typeof wordLists)[number];
 export function wordsFor({
-  query: { length, startsWith, endsWith, contains },
+  query: { length, startsWith, endsWith, contains, double, noVowels },
 }: List) {
   return getWords().filter(
     (w) =>
       (!length || w.length === length) &&
+      (!double || /([A-Z])\1/.test(w)) &&
+      (!noVowels || !/[AEIOU]/.test(w)) &&
       (!startsWith || w.startsWith(startsWith)) &&
       (!endsWith || w.endsWith(endsWith)) &&
       (!contains || w.includes(contains)),
@@ -56,19 +59,27 @@ export function ListPage({ list }: { list: List }) {
     .join("");
   const groups: Record<string, number> = {};
   for (const word of words) {
-    const key = length ? word[0] : word.length + " letters";
+    const key = length ? word[startsWith ? 1 : 0] : word.length + " letters";
     groups[key] = (groups[key] || 0) + 1;
   }
   const top = Object.entries(groups)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 4);
-  const condition = length
-    ? "exactly " + length + " letters"
-    : startsWith
-      ? "an initial " + startsWith
-      : endsWith
-        ? "the ending " + endsWith
-        : contains + " in that order";
+  const condition = query.double
+    ? "two identical letters together"
+    : query.noVowels
+      ? "none of A, E, I, O or U"
+      : length && startsWith
+        ? length + " letters starting with " + startsWith
+        : length && endsWith
+          ? length + " letters ending in " + endsWith
+          : length
+            ? "exactly " + length + " letters"
+            : startsWith
+              ? "an initial " + startsWith
+              : endsWith
+                ? "the ending " + endsWith
+                : contains + " in that order";
   const preview = words.slice(0, 42);
   const lengthName = [
     "",
@@ -85,7 +96,8 @@ export function ListPage({ list }: { list: List }) {
     "Eleven",
     "Twelve",
   ][length || 0];
-  const wordTitle = length ? lengthName + " letter words" : title;
+  const wordTitle =
+    length && !startsWith && !endsWith ? lengthName + " letter words" : title;
   return (
     <>
       <Breadcrumbs
@@ -112,7 +124,13 @@ export function ListPage({ list }: { list: List }) {
             preferred.
           </p>
           <Chips words={preview} />
-          <h3>{length ? "Frequent first letters" : "Most common lengths"}</h3>
+          <h3>
+            {length && startsWith
+              ? "Frequent second letters"
+              : length
+                ? "Frequent first letters"
+                : "Most common lengths"}
+          </h3>
           <dl>
             {top.map(([group, n]) => (
               <div key={group}>
@@ -163,7 +181,7 @@ export function ListPage({ list }: { list: List }) {
         items={[
           [
             `How many words have ${condition}?`,
-            `Cluefold has ${count} word forms with ${condition}, including inflections. Select Find Words to browse the full list in pages.`,
+            `${brand} has ${count} word forms with ${condition}, including inflections. Select Find Words to browse the full list in pages.`,
           ],
           [
             "Can I exclude a letter?",

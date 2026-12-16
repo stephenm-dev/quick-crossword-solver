@@ -78,8 +78,8 @@ export function PrivacySettings({ className }: { className?: string }) {
           Remember recent searches
         </label>
         <p>
-          Keep up to 20 searches on this device. Turning this off and saving
-          also clears your search history.
+          Keep up to 20 searches and the last unfinished search for each solver
+          on this device. Turning this off clears both.
         </p>
         {metricsEnabled && (
           <>
@@ -89,11 +89,12 @@ export function PrivacySettings({ className }: { className?: string }) {
                 checked={metrics}
                 onChange={(e) => setMetrics(e.target.checked)}
               />
-              Share search performance
+              Share performance measurements
             </label>
             <p>
-              Send Cluefold the tool used, approximate search time and result
-              count to help us improve speed. Your search text stays private.
+              Share page speed, layout stability, the tool used, approximate
+              search time and result count. If you allow adverts, include which
+              spaces filled and how long they took. Reports exclude search text.
             </p>
           </>
         )}

@@ -1,11 +1,8 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
 import {
-  Eraser,
   History,
   LoaderCircle,
-  Minus,
-  Plus,
   RotateCcw,
   Search,
   Lightbulb,
@@ -13,7 +10,11 @@ import {
 import type { SearchQuery, WordResult } from "@/lib/engine";
 import { useHistory, useSpelling } from "@/lib/preferences";
 import { rememberSearches, recordSearch } from "@/lib/analytics";
-import { LetterTiles } from "./LetterTiles";
+import { CrosswordFields } from "./CrosswordFields";
+import { AnagramFields, LengthFilter } from "./AnagramFields";
+import { crosswordLayout } from "@/lib/solve-help";
+import { takeAnagram } from "@/lib/handoff";
+import { useDraft } from "@/lib/preferences";
 import { Results } from "./Results";
 import { AdSlot } from "./AdSlot";
 
@@ -21,7 +22,7 @@ const samples: Record<SearchQuery["mode"], SearchQuery[]> = {
   crossword: [
     { mode: "crossword", clue: "Shade or hue", pattern: "C?L?U?" },
     { mode: "crossword", clue: "Very happy", pattern: "E???E?" },
-    { mode: "crossword", clue: "Capital of France", pattern: "P???S" },
+    { mode: "crossword", clue: "Frozen dessert (3,5)", pattern: "I?EC???M" },
   ],
   anagram: ["LISTEN", "GARDEN", "RESCUE"].map((letters) => ({
     mode: "anagram",
@@ -36,16 +37,28 @@ const samples: Record<SearchQuery["mode"], SearchQuery[]> = {
 function describe(q: SearchQuery, example = false) {
   if (q.mode === "crossword")
     return example
-      ? q.clue + " (" + q.pattern?.length + ")"
-      : [q.clue, q.pattern || (q.length && q.length + " letters")]
+      ? q.clue?.includes("(")
+        ? q.clue
+        : q.clue + " (" + q.pattern?.length + ")"
+      : [
+          q.clue,
+          q.enumeration,
+          q.pattern ||
+            (!q.clue?.endsWith(")") && q.length && q.length + " letters"),
+        ]
           .filter(Boolean)
           .join(" · ");
   if (q.mode === "anagram")
-    return q.letters + (q.length ? " (" + q.length + ")" : "");
+    return (
+      q.letters +
+      (q.pattern ? " · " + q.pattern : q.length ? " (" + q.length + ")" : "")
+    );
   return [
     q.pattern,
     q.startsWith && q.startsWith + "…",
     q.endsWith && "…" + q.endsWith,
+    q.double && "Double letters",
+    q.noVowels && "No vowels",
     q.contains && "…" + q.contains + "…",
     q.required && "with " + q.required,
     q.optional && "using " + q.optional,
@@ -62,136 +75,6 @@ function scrollBehaviour() {
     : "smooth";
 }
 
-type Crossword = Extract<SearchQuery, { mode: "crossword" }>;
-function CrosswordFields({
-  query: q,
-  set,
-}: {
-  query: Crossword;
-  set: (q: Crossword) => void;
-}) {
-  const pattern = q.pattern || "?".repeat(q.length ?? 6);
-  const n = pattern.length;
-  function resize(length: number) {
-    set({
-      ...q,
-      length,
-      pattern: pattern.padEnd(length, "?").slice(0, length),
-    });
-  }
-  return (
-    <>
-      <div className="cross-fields">
-        <label className="field">
-          {" "}
-          <span>
-            Crossword clue <span className="optional">(optional)</span>
-          </span>
-          <input
-            className="control"
-            type="text"
-            maxLength={140}
-            value={q.clue || ""}
-            onChange={(e) => set({ ...q, clue: e.target.value })}
-            placeholder="e.g. Shade or hue"
-          />
-        </label>
-        <div className="field">
-          <span id="length-label">Answer length</span>
-          <div className="stepper">
-            <button
-              type="button"
-              aria-label="Decrease answer length"
-              disabled={n <= 2}
-              onClick={() => resize(n - 1)}
-            >
-              <Minus size={20} />
-            </button>
-            <label className="length-choice">
-              {n}
-              <select
-                aria-labelledby="length-label"
-                value={q.length || q.pattern ? n : ""}
-                onChange={(e) => resize(+e.target.value)}
-              >
-                <option value="" hidden>
-                  {n} tiles (any length for a clue)
-                </option>
-                {Array.from({ length: 19 }, (_, i) => (
-                  <option key={i} value={i + 2}>
-                    {i + 2}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              type="button"
-              aria-label="Increase answer length"
-              disabled={n >= 20}
-              onClick={() => resize(n + 1)}
-            >
-              <Plus size={20} />
-            </button>
-          </div>
-        </div>
-      </div>
-      <div className="known">
-        <div className="flex items-center justify-between">
-          <span className="form-label">Known letters</span>
-          <button
-            className="text-action"
-            type="button"
-            onClick={() => set({ ...q, pattern: undefined, length: n })}
-          >
-            <Eraser size={16} /> Clear
-          </button>
-        </div>
-        <LetterTiles
-          value={pattern}
-          onChange={(value) =>
-            set({ ...q, pattern: value, length: value.length })
-          }
-        />
-        <div className="tile-tip">
-          {q.clue?.trim() && !q.length && !q.pattern ? (
-            "Searching all lengths until you set a length or add letters."
-          ) : (
-            <>
-              Use <b>?</b> or a space for each unknown letter.
-            </>
-          )}
-        </div>
-      </div>
-    </>
-  );
-}
-
-function LengthFilter({
-  length,
-  set,
-}: {
-  length?: number;
-  set: (n?: number) => void;
-}) {
-  return (
-    <label className="field">
-      Word length
-      <select
-        className="control"
-        value={length || ""}
-        onChange={(e) => set(+e.target.value || undefined)}
-      >
-        <option value="">Any length</option>
-        {Array.from({ length: 19 }, (_, i) => (
-          <option key={i} value={i + 2}>
-            {i + 2} letters
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
 const finderFields = [
   ["startsWith", "Starts with", "BR"],
   ["endsWith", "Ends with", "ING"],
@@ -202,14 +85,42 @@ const finderFields = [
   ["optional", "Optional letters", "RSTLN"],
 ] as const;
 
-export function Solver({ initial }: { initial: SearchQuery }) {
+export function Solver({
+  initial,
+  rememberDraft = false,
+}: {
+  initial: SearchQuery;
+  rememberDraft?: boolean;
+}) {
   const { mode } = initial;
   const [query, setQuery] = useState(initial);
   const [locale] = useSpelling();
+  const [hints, setHints] = useState(false);
+  const [formKey, setFormKey] = useState(0);
+  const { draft, saveDraft } = useDraft(mode);
+  const [hideDraft, setHideDraft] = useState(false);
+  const unscramble = initial.mode === "anagram" && initial.includeOriginal;
+  useEffect(() => {
+    if (mode !== "anagram" || !rememberDraft || unscramble) return;
+    // Delay consumption until mount is committed, even in development Strict Mode.
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      const next = takeAnagram();
+      if (!next) return;
+      setQuery(next);
+      setHideDraft(true);
+      if (next.letters) run(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, rememberDraft, unscramble]);
   const [completed, setCompleted] = useState<{
     results: WordResult[];
     query: SearchQuery;
     id: number;
+    alternatives?: { pattern: string; index: number }[];
   } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -236,6 +147,9 @@ export function Solver({ initial }: { initial: SearchQuery }) {
     }
   }, [completed]);
   function update(q: SearchQuery) {
+    setHideDraft(true);
+    if (rememberDraft)
+      saveDraft(q === initial || !describe(q).trim() ? undefined : q);
     counter.current++;
     setError("");
     setBusy(false);
@@ -245,7 +159,14 @@ export function Solver({ initial }: { initial: SearchQuery }) {
   function run(input: SearchQuery) {
     const q = { ...input };
     if (q.mode === "crossword") {
+      const layout = crosswordLayout(q);
+      if (layout.error || layout.conflict || (q.enumeration && !layout.length))
+        return setError(
+          layout.error ??
+            "Check the lengths and crossing letters before searching.",
+        );
       q.clue = q.clue?.trim() || undefined;
+      q.length = layout.length ?? q.length;
       if (!q.pattern?.match(/[a-z]/i)) {
         q.pattern = undefined;
         if (!q.clue && !q.length)
@@ -255,10 +176,21 @@ export function Solver({ initial }: { initial: SearchQuery }) {
       }
     } else if (q.mode === "anagram") {
       q.letters = q.letters.replaceAll(" ", "").toUpperCase();
-      if (!/^[A-Z]{2,20}$/.test(q.letters))
-        return setError("Enter between 2 and 20 letters.");
+      if (!/^[A-Z?]{2,20}$/.test(q.letters) || q.letters.split("?").length > 3)
+        return setError("Enter 2 to 20 letters, with at most two blanks.");
+      if ((q.pattern?.length ?? q.length ?? 0) > q.letters.length)
+        return setError(
+          "The answer needs more letters than you supplied. Add letters or a blank.",
+        );
+      if (unscramble) q.includeOriginal = true;
+      else delete q.includeOriginal;
     } else {
-      if (!q.length && !finderFields.some(([k]) => q[k]))
+      if (
+        !q.length &&
+        !q.double &&
+        !q.noVowels &&
+        !finderFields.some(([k]) => q[k])
+      )
         return setError("Enter some letters or choose a word length.");
       if (
         q.pattern &&
@@ -291,7 +223,13 @@ export function Solver({ initial }: { initial: SearchQuery }) {
         if (data.id !== counter.current) return;
         if (data.error) return failed();
         setBusy(false);
-        setCompleted({ results: data.results, query: q, id });
+        setCompleted({
+          results: data.results,
+          query: q,
+          id,
+          alternatives: data.alternatives,
+        });
+        if (rememberDraft) saveDraft();
         if (rememberSearches()) record(q);
         recordSearch({
           mode,
@@ -313,12 +251,26 @@ export function Solver({ initial }: { initial: SearchQuery }) {
     });
   }
   function replay(q: SearchQuery) {
+    setFormKey((k) => k + 1);
     update(q);
     run(q);
   }
   return (
     <div className="min-w-0">
+      {rememberDraft && draft && !hideDraft && (
+        <div className="resume panel">
+          <button className="text-action" onClick={() => update(draft)}>
+            <History size={17} />
+            Continue solving
+          </button>
+          <span className="small">{describe(draft)}</span>
+          <button className="text-action" onClick={() => saveDraft()}>
+            Discard
+          </button>
+        </div>
+      )}
       <form
+        key={formKey}
         ref={form}
         className="panel solver"
         aria-label={
@@ -336,30 +288,14 @@ export function Solver({ initial }: { initial: SearchQuery }) {
       >
         <div className="solver-body">
           {query.mode === "crossword" ? (
-            <CrosswordFields query={query} set={update} />
+            <CrosswordFields
+              query={query}
+              set={update}
+              hints={hints}
+              onHints={setHints}
+            />
           ) : query.mode === "anagram" ? (
-            <>
-              <label className="field">
-                Scrambled letters
-                <input
-                  className="control tracking-wider"
-                  maxLength={30}
-                  placeholder="e.g. LISTEN"
-                  value={query.letters}
-                  onChange={(e) =>
-                    update({ ...query, letters: e.target.value.toUpperCase() })
-                  }
-                />
-              </label>
-              <p className="small my-4">
-                Find exact anagrams and shorter words. Each letter can only be
-                used as many times as it appears.
-              </p>
-              <LengthFilter
-                length={query.length}
-                set={(length) => update({ ...query, length })}
-              />
-            </>
+            <AnagramFields query={query} set={update} />
           ) : (
             <>
               <div className="grid sm:grid-cols-2 gap-4">
@@ -390,7 +326,29 @@ export function Solver({ initial }: { initial: SearchQuery }) {
                   set={(length) => update({ ...query, length })}
                 />
               </div>
-              <p className="small mt-4">
+              <div className="flex gap-x-6 flex-wrap mt-3">
+                <label className="hint-switch">
+                  <input
+                    type="checkbox"
+                    checked={!!query.double}
+                    onChange={(e) =>
+                      update({ ...query, double: e.target.checked })
+                    }
+                  />
+                  Double letters
+                </label>
+                <label className="hint-switch">
+                  <input
+                    type="checkbox"
+                    checked={!!query.noVowels}
+                    onChange={(e) =>
+                      update({ ...query, noVowels: e.target.checked })
+                    }
+                  />
+                  No vowels (A E I O U)
+                </label>
+              </div>
+              <p className="small mt-2">
                 Use ? for each unknown in a pattern. Required letters must all
                 appear. Adding optional letters limits the word to your combined
                 supply of letters.
@@ -414,7 +372,9 @@ export function Solver({ initial }: { initial: SearchQuery }) {
                   {mode === "crossword"
                     ? "Find Answers"
                     : mode === "anagram"
-                      ? "Find Anagrams"
+                      ? unscramble
+                        ? "Unscramble"
+                        : "Find Anagrams"
                       : "Find Words"}
                 </>
               )}
@@ -422,7 +382,11 @@ export function Solver({ initial }: { initial: SearchQuery }) {
             <button
               className="secondary reset"
               type="button"
-              onClick={() => update(initial)}
+              onClick={() => {
+                setFormKey((k) => k + 1);
+                setHints(false);
+                update(initial);
+              }}
             >
               <RotateCcw size={18} /> Reset
             </button>
@@ -445,10 +409,12 @@ export function Solver({ initial }: { initial: SearchQuery }) {
       <div className="results-anchor" ref={target}>
         {completed && (
           <Results
-            key={completed.id}
+            key={completed.id + "-" + hints}
             {...completed}
             summary={describe(completed.query)}
             edit={edit}
+            replay={replay}
+            hints={hints}
           />
         )}
       </div>

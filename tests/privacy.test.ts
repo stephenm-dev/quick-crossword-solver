@@ -1,16 +1,24 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+// Both modules read their build variables once at import time.
+process.env.NEXT_PUBLIC_ADSENSE_CLIENT = "ca-pub-0000000000000000";
+process.env.NEXT_PUBLIC_ADSENSE_FOOTER = "0000000000";
+process.env.NEXT_PUBLIC_SEARCH_METRICS_PATH = "/metrics/test";
 
 test("history opt-out clears prior data, and analytics requires explicit opt-in", async (t) => {
-  process.env.NEXT_PUBLIC_SEARCH_METRICS_PATH = "/metrics/test";
   const {
     allowsMetrics,
     rememberSearches,
     saveHistoryChoice,
     saveMetricsChoice,
     recordSearch,
+    recordVital,
+    recordAdTiming,
   } = await import("../lib/analytics");
-  const store = new Map([["cluefold.history", "previous searches"]]);
+  const store = new Map([
+    ["cluefold.history", "previous searches"],
+    ["cluefold.drafts", "draft"],
+  ]);
   const events = new EventTarget();
   let notified = false;
   events.addEventListener("cluefold-storage", () => {
@@ -34,6 +42,7 @@ test("history opt-out clears prior data, and analytics requires explicit opt-in"
   assert.equal(rememberSearches(), false);
   assert.equal(store.has("cluefold.history"), false);
   assert.ok(notified);
+  assert.equal(store.has("cluefold.drafts"), false);
   const report = {
     mode: "crossword" as const,
     ms: 72,
@@ -55,14 +64,32 @@ test("history opt-out clears prior data, and analytics requires explicit opt-in"
     ms: 70,
     results: "11+",
   });
+  recordVital({ name: "INP", value: 217 });
+  recordVital({ name: "CLS", value: 0.07815 });
+  recordVital({ name: "anything else", value: 11 });
+  recordAdTiming("footer", "filled", 115);
+  assert.equal(send.mock.callCount(), 3);
+  assert.deepEqual(JSON.parse(String(send.mock.calls[1].arguments[1]?.body)), {
+    vital: "INP",
+    value: 220,
+  });
+  assert.deepEqual(JSON.parse(String(send.mock.calls[2].arguments[1]?.body)), {
+    vital: "CLS",
+    value: 0.08,
+  });
   saveMetricsChoice(false);
+  recordVital({ name: "LCP", value: 1925 });
   recordSearch(report);
-  assert.equal(send.mock.callCount(), 1);
+  assert.equal(send.mock.callCount(), 3);
 });
 
-test("configured placements wait for consent and stop when withdrawn", async () => {
-  process.env.NEXT_PUBLIC_ADSENSE_CLIENT = "ca-pub-0000000000000000";
-  process.env.NEXT_PUBLIC_ADSENSE_FOOTER = "0000000000";
+test("configured placements wait for consent and stop when withdrawn", async (t) => {
+  const { recordAdTiming } = await import("../lib/analytics");
+  const send = t.mock.method(globalThis, "fetch", async () => new Response());
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: { getItem: () => "yes", setItem: () => {} },
+  });
   const { getPermission, updateAdConsent, changeAdChoices, hasSlot } =
     await import("../lib/advertising");
   let reloaded = false;
@@ -87,9 +114,19 @@ test("configured placements wait for consent and stop when withdrawn", async () 
   assert.equal(reloaded, false);
   updateAdConsent(true, manage);
   assert.equal(getPermission(), "granted");
+  recordAdTiming("footer", "not valid", 394);
+  recordAdTiming("footer", "filled", 394);
+  assert.equal(send.mock.callCount(), 1);
+  assert.deepEqual(JSON.parse(String(send.mock.calls[0].arguments[1]?.body)), {
+    placement: "footer",
+    state: "filled",
+    ms: 400,
+  });
   changeAdChoices();
   assert.equal(reopened, true);
   updateAdConsent(false, manage);
   assert.equal(reloaded, true);
+  recordAdTiming("footer", "filled", 394);
+  assert.equal(send.mock.callCount(), 1);
   assert.equal(getPermission(), "denied");
 });

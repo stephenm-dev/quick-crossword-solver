@@ -1,10 +1,11 @@
+import { brand, domain } from "@/lib/brand";
 import Link from "next/link";
 import { adsEnabled } from "@/lib/advertising";
 import { metricsEnabled } from "@/lib/analytics";
 import { PrivacySettings } from "./PrivacySettings";
 
-const email = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@cluefold.co.uk";
-const operator = process.env.NEXT_PUBLIC_SITE_OPERATOR || "Cluefold";
+const email = process.env.NEXT_PUBLIC_CONTACT_EMAIL || `hello@${domain}`;
+const operator = process.env.NEXT_PUBLIC_SITE_OPERATOR || brand;
 const contact = <a href={`mailto:${email}`}>{email}</a>;
 
 function OptionalServices() {
@@ -12,10 +13,12 @@ function OptionalServices() {
     <>
       {metricsEnabled ? (
         <p>
-          If you agree, we measure how quickly searches finish. Your browser
-          sends us the tool name, approximate time taken and a range for the
-          number of results. The report excludes the search text. You can
-          withdraw consent in Privacy settings.
+          If you agree, we measure loading speed, responsiveness and layout
+          stability. We also receive the tool name, approximate search time and
+          a range for the number of results. When you allow advertising, your
+          browser also reports which ad spaces filled and the time taken.
+          Reports exclude search text. You can withdraw consent in Privacy
+          settings.
         </p>
       ) : (
         <p>Search performance reporting is switched off.</p>
@@ -33,8 +36,7 @@ function OptionalServices() {
         </p>
       ) : (
         <p>
-          Advertising is switched off. Cluefold does not set advertising
-          cookies.
+          Advertising is switched off. {brand} does not set advertising cookies.
         </p>
       )}
       <PrivacySettings />
@@ -52,7 +54,7 @@ export function Information({
       return (
         <>
           <p>
-            Cluefold is a collection of word tools for anyone who gets stuck
+            {brand} is a collection of word tools for anyone who gets stuck
             halfway through a crossword. It starts with British English, so a
             six-letter shade or hue might be COLOUR.
           </p>
@@ -86,7 +88,7 @@ export function Information({
         <>
           <p>
             Email {contact} with a correction, a question or a suggestion for
-            Cluefold.
+            {brand}.
           </p>
           <h2>Suggest a word or report a clue</h2>
           <p>
@@ -119,10 +121,10 @@ export function Information({
           <h2>What stays on your device</h2>
           <p>
             The solvers compare your letters and clues with dictionary data in
-            your browser. There is no account or online profile. Your recent
-            searches, saved words, preferences and daily puzzle record are local
-            to this browser. Other people using the same browser profile may see
-            them.
+            your browser. There is no account or online profile. Your recent and
+            unfinished searches, saved words, preferences and puzzle records are
+            local to this browser. Other people using the same browser profile
+            may see them.
           </p>
           <p>
             See the <Link href="/cookies">cookie policy</Link> for details of
@@ -170,7 +172,7 @@ export function Information({
       return (
         <>
           <p>
-            Cluefold uses local storage to remember your choices and puzzle
+            {brand} uses local storage to remember your choices and puzzle
             progress. Local storage belongs to the browser on this device.
             Unlike a cookie, it is not automatically sent with each request for
             a page.
@@ -179,25 +181,36 @@ export function Information({
           <ul>
             <li>
               Up to 20 recent searches, including the clue, pattern or filters
-              you used, when history is on.
+              you used, plus an unfinished search per tool when history is on.
             </li>
             <li>
-              Words you save, your spelling preference and your colour theme.
+              Words you save, your spelling preference, text size and colour
+              theme.
             </li>
             <li>
-              Your daily puzzle entries, hints, attempts and results, which let
-              us calculate streaks and statistics.
+              Progress on the daily clue, Mini Crossword and Weekly Challenge,
+              including hints, attempts, streaks, achievements and statistics.
             </li>
             <li>The privacy choices you save here.</li>
           </ul>
+          <h2>Optional offline download</h2>
+          <p>
+            Choose Aa and select Download for offline use to save a copy of the
+            tools, puzzles, fonts and dictionaries in your browser’s cache. A
+            service worker keeps these files up to date. When you send letters
+            to the Anagram Solver offline, this tab uses session storage to
+            carry the letters across and clears them on arrival. Choose Remove
+            offline files in the same menu to delete the download and stop
+            updates.
+          </p>
           <h2>Advertising and analytics</h2>
           <OptionalServices />
           <h2>How to clear your data</h2>
           <p>
-            Turn off recent searches in Privacy settings to clear your history.
-            Local entries stay until replaced, removed or cleared by your
-            browser. To remove everything, open your browser’s site data
-            settings, find Cluefold and delete its data. This also removes saved
+            Turn off recent searches in Privacy settings to clear your history
+            and drafts. Local entries stay until replaced, removed or cleared by
+            your browser. To remove everything, open your browser’s site data
+            settings, find {brand} and delete its data. This also removes saved
             words and streaks. We cannot recover them.
           </p>
           <p>
@@ -212,14 +225,14 @@ export function Information({
       return (
         <>
           <p>
-            {operator} provides Cluefold for solving word puzzles, learning
+            {operator} provides this site for solving word puzzles, learning
             about words and practising crossword skills.
           </p>
           <h2>Using the tools</h2>
           <p>
-            Use Cluefold lawfully and avoid activity that disrupts other
-            visitors or overwhelms the site. If you enter a competition, check
-            the organiser’s rules about outside help before using a solver.
+            Use {brand} lawfully and avoid activity that disrupts other visitors
+            or overwhelms the site. If you enter a competition, check the
+            organiser’s rules about outside help before using a solver.
           </p>
           <h2>Checking answers</h2>
           <p>
@@ -234,7 +247,7 @@ export function Information({
             <Link href="/dictionary-sources">dictionary sources</Link> for
             credits and conditions before reusing it. Please{" "}
             <Link href="/contact">contact us</Link> before republishing original
-            Cluefold material beyond what the law permits.
+            {brand} material beyond what the law permits.
           </p>
           <h2>Availability and saved data</h2>
           <p>

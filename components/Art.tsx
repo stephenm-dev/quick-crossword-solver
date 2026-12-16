@@ -1,8 +1,10 @@
+import { brand } from "@/lib/brand";
 import Link from "next/link";
 
 export function Brand() {
+  const [first, ...rest] = brand.split(" ");
   return (
-    <Link href="/" aria-label="Cluefold home" className="brand">
+    <Link href="/" aria-label={brand + " home"} className="brand">
       <svg
         aria-hidden="true"
         width="37"
@@ -37,7 +39,9 @@ export function Brand() {
           />
         ))}
       </svg>
-      Cluefold
+      <span className="brand-name">
+        <span>{first}</span> {rest.join(" ")}
+      </span>
     </Link>
   );
 }

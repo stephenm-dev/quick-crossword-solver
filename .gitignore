@@ -13,3 +13,7 @@ test-results/
 __pycache__/
 
 cluefold-source.zip
+quick-crossword-solver-source.zip
+
+# Generated for each production build
+public/sw.js

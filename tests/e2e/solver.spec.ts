@@ -205,6 +205,10 @@ test("key pages fit the viewport and pass automated accessibility checks", async
     "/word-finder",
     "/word/colour",
     "/words-containing/tion",
+    "/tools",
+    "/clue/very-happy",
+    "/weekly-challenge",
+    "/mini-crossword",
     "/privacy",
   ]) {
     const response = await page.goto(url);

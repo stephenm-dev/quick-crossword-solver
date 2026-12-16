@@ -48,6 +48,7 @@ test("daily hint and progress persist, solved streak survives reload and result 
   await expect(card.getByText("1 day streak")).toBeVisible();
   await card.getByRole("button", { name: "Share result" }).click();
   const shared = await page.evaluate(() => sessionStorage.getItem("shared"));
+  expect(shared).toContain("Quick Crossword Solver Daily Puzzle");
   expect(shared).toContain("2 guesses");
   expect(shared?.toUpperCase()).not.toContain(answer);
 });

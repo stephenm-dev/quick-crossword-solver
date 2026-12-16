@@ -1,3 +1,5 @@
+import { brand } from "@/lib/brand";
+import { specialMeta, DirectoryPage } from "@/components/Directory";
 import { notFound } from "next/navigation";
 import { absolute, meta } from "@/lib/seo";
 import {
@@ -30,6 +32,8 @@ async function route({ params }: Props) {
 
 export async function generateMetadata(props: Props) {
   const { key, path } = await route(props);
+  const metadata = specialMeta(key);
+  if (metadata) return meta(path, metadata[0], metadata[1]);
   if (key === "daily-crossword")
     return meta(
       path,
@@ -81,6 +85,7 @@ function ArticleBody({ slug }: { slug: InfoKey }) {
 }
 export default async function Page(props: Props) {
   const { key, path } = await route(props);
+  if (specialMeta(key)) return <DirectoryPage slug={key} />;
   if (key === "daily-crossword")
     return (
       <div className="narrow">
@@ -155,7 +160,7 @@ export default async function Page(props: Props) {
               "@type": "Article",
               headline: title,
               description,
-              author: { "@type": "Organization", name: "Cluefold" },
+              author: { "@type": "Organization", name: brand },
               url: absolute(path),
             }}
           />

@@ -1,40 +1,33 @@
+import { brand } from "./brand";
+import { cluePages, extraTools, activities, collections } from "./directory";
 import type { SearchQuery } from "./engine";
-// Restrict discovery to reviewed words with a definition and example clues.
-export const featuredWords = [
-  "ALERT",
-  "APPLE",
-  "BREAD",
-  "CENTRE",
-  "COAST",
-  "COLOUR",
-  "CROSSWORD",
-  "DREAM",
-  "FAVOURITE",
-  "GREEN",
-  "LEMON",
-  "LIGHT",
-  "LISTEN",
-  "ORANGE",
-  "ORGANISE",
-  "PENCIL",
-  "PLANE",
-  "PUZZLE",
-  "RAIN",
-  "RAINBOW",
-  "RIVER",
-  "ROBIN",
-  "SILENT",
-  "STONE",
-  "THEATRE",
-  "TRAIN",
-  "WATER",
-];
-
+import { featuredWords } from "./featured";
+export { featuredWords } from "./featured";
 export const wordLists: {
   slug: string;
   title: string;
   query: Extract<SearchQuery, { mode: "finder" }>;
 }[] = [
+  {
+    slug: "5-letter-words/starting-with/s",
+    title: "5-letter words starting with S",
+    query: { mode: "finder", startsWith: "S", length: 5 },
+  },
+  {
+    slug: "6-letter-words/ending-in/er",
+    title: "6-letter words ending in ER",
+    query: { mode: "finder", endsWith: "ER", length: 6 },
+  },
+  {
+    slug: "words-with-double-letters",
+    title: "Words with double letters",
+    query: { mode: "finder", double: true },
+  },
+  {
+    slug: "words-without-vowels",
+    title: "Words without vowels",
+    query: { mode: "finder", noVowels: true },
+  },
   ...Array.from({ length: 10 }, (_, i) => ({
     slug: i + 3 + "-letter-words",
     title: i + 3 + "-letter words",
@@ -60,7 +53,7 @@ export const wordLists: {
 export const info = {
   about: [
     "About Us",
-    "Learn about Cluefold, a collection of free crossword and word tools for British English puzzles.",
+    `Learn about ${brand}, a collection of free crossword and word tools for British English puzzles.`,
   ],
   contact: [
     "Contact",
@@ -68,15 +61,15 @@ export const info = {
   ],
   cookies: [
     "Cookie Policy",
-    "How Cluefold uses browser storage for puzzle progress, preferences and search history.",
+    `How ${brand} uses browser storage for puzzle progress, preferences and search history.`,
   ],
   privacy: [
     "Privacy Policy",
-    "Learn how Cluefold handles local searches, personal settings and messages you send.",
+    `Learn how ${brand} handles local searches, personal settings and messages you send.`,
   ],
   terms: [
     "Terms of Use",
-    "Terms for using Cluefold’s crossword solver, dictionaries, guides and daily puzzles.",
+    `Terms for using ${brand}’s crossword solver, dictionaries, guides and daily puzzles.`,
   ],
   "dictionary-sources": [
     "Dictionary Sources",
@@ -108,7 +101,7 @@ export const tools = {
     faqs: [
       [
         "What counts as a clue match?",
-        "Cluefold compares your words with clue phrases, synonyms and definitions. A clue match is a suggestion, so check that the meaning and every crossing letter work.",
+        `${brand} compares your words with clue phrases, synonyms and definitions. A clue match is a suggestion, so check that the meaning and every crossing letter work.`,
       ],
       [
         "How do I look up a clue of any length?",
@@ -116,7 +109,7 @@ export const tools = {
       ],
       [
         "Can I solve a multi-word clue?",
-        "You can type a phrase as your clue. The dictionary currently returns single words and some proper names. For a two-part answer, try the pattern for each word separately.",
+        "Yes. Paste the clue with its length, such as Frozen dessert (3,5), or choose Split words and enter 3,5. Use a hyphen for a hyphenated answer. We search a separate phrase list for these patterns.",
       ],
     ],
   },
@@ -166,6 +159,25 @@ export const tools = {
       ],
     ],
   },
+  "word-unscrambler": {
+    title: "Word Unscrambler",
+    seo: "Word Unscrambler – Make Words from Your Letters",
+    subtitle:
+      "Use any or all of your letters, including up to two blank tiles.",
+    description:
+      "Make English words from a rack of letters. Filter by length or crossing letters and check which letters fill your blank tiles.",
+    initial: { mode: "anagram", letters: "", includeOriginal: true },
+    faqs: [
+      [
+        "How is this different from the anagram solver?",
+        "The unscrambler keeps the letters in their original order as a possible result too. Select a shorter length to find words made from a subset of your rack.",
+      ],
+      [
+        "How can I use a blank?",
+        "Add a question mark or choose Add blank. A blank can represent any one letter, highlighted in yellow in the results.",
+      ],
+    ],
+  },
   "word-finder": {
     title: "Word Finder",
     seo: "Word Finder – Search by Starting, Ending or Missing Letters",
@@ -193,6 +205,10 @@ export const tools = {
 export type ToolKey = keyof typeof tools;
 export const staticSlugs = [
   ...Object.keys(tools),
+  ...Object.keys(extraTools),
+  ...Object.keys(activities),
+  ...Object.keys(collections),
+  ...cluePages.map((item) => item.slug),
   ...Object.keys(info),
   "daily-crossword",
   "word",

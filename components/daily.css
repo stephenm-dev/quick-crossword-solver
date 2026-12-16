@@ -354,3 +354,70 @@ html[data-theme="dark"] .daily-error {
     display: block;
   }
 }
+.achievements {
+  margin: 36px 0 0;
+  scroll-margin: 28px;
+}
+.achievements > div > span {
+  font-size: 0.94rem;
+  color: var(--muted);
+}
+.achievements ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  border: 0;
+  margin: 20px 0 0;
+  background: none;
+}
+.achievements li,
+.achievements li + li {
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 14px;
+  padding: 18px;
+  line-height: 1.3;
+}
+.achievements li > div {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--tile);
+  border: 1px dashed var(--input-line);
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+.achievements li[data-earned="true"] > div {
+  color: #332452;
+  background: var(--yellow);
+  border: 2px solid #cf8412;
+  box-shadow: inset 0 0 0 3px #ffe48a;
+}
+.achievements li svg + svg {
+  position: absolute;
+  bottom: -2px;
+  right: -4px;
+  background: var(--button);
+  color: white;
+  border-radius: 50%;
+  padding: 2px;
+}
+.daily-stats .achievements li p,
+.daily-list .achievements li p {
+  font-size: 0.9rem;
+  line-height: 1.45;
+  margin-top: 5px;
+}
+@media (max-width: 640px) {
+  .achievements ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .achievements li,
+  .achievements li + li {
+    padding: 14px;
+  }
+}

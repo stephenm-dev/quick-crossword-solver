@@ -1,3 +1,4 @@
+import { brand } from "./brand";
 import { editions } from "./puzzles";
 
 const dayMs = 86_400_000;
@@ -173,7 +174,7 @@ export function shareText(day: string, play: Play, origin: string) {
     play.locked.includes(i) ? "🟨" : "🟪",
   ).join("");
   return [
-    `Cluefold Daily Puzzle · ${day}`,
+    `${brand} Daily Puzzle · ${day}`,
     score,
     squares + (play.hint ? " 💡" : ""),
     origin + "/daily-crossword",

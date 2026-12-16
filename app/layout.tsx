@@ -1,3 +1,4 @@
+import { brand } from "@/lib/brand";
 import localFont from "next/font/local";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -6,6 +7,8 @@ import { PrivacySettings } from "@/components/PrivacySettings";
 import { AdSlot } from "@/components/AdSlot";
 import { Brand } from "@/components/Art";
 import { site, coreLinks, lists, resources } from "@/lib/seo";
+import { WebVitals } from "@/components/WebVitals";
+import { metricsEnabled } from "@/lib/analytics";
 import "./globals.css";
 
 const sans = localFont({
@@ -24,12 +27,13 @@ const serif = localFont({
 
 export const metadata: Metadata = {
   metadataBase: site,
+  icons: { apple: "/quick-crossword-solver-192.png" },
   title: {
-    default: "Cluefold | Crossword Solver UK",
-    template: "%s | Cluefold",
+    default: `${brand} | UK Word Tools`,
+    template: `%s | ${brand}`,
   },
   description:
-    "Find crossword answers, solve anagrams and play a daily puzzle with Cluefold’s British English word tools.",
+    "Find crossword answers, solve anagrams and play a daily puzzle with free British English word tools.",
 };
 
 function FooterLinks({ title, links }: { title: string; links: string[][] }) {
@@ -54,7 +58,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <body>
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(JSON.parse(localStorage.getItem('cluefold.theme'))==='dark')document.documentElement.dataset.theme='dark'}catch{}`,
+            __html: `try{if(localStorage.getItem('cluefold.largeText')==='true')document.documentElement.dataset.large='true';if(JSON.parse(localStorage.getItem('cluefold.theme'))==='dark')document.documentElement.dataset.theme='dark'}catch{}`,
           }}
         />
         <noscript>
@@ -66,6 +70,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <a href="#main" className="skip">
           Skip to content
         </a>
+        {metricsEnabled && <WebVitals />}
         <Navigation />
         <main id="main" className="wrap">
           {children}
@@ -84,10 +89,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               </div>
               <FooterLinks title="Puzzle tools" links={coreLinks} />
               <FooterLinks title="Word lists" links={lists} />
-              <FooterLinks title="Cluefold" links={resources} />
+              <FooterLinks title="About the site" links={resources} />
             </div>
             <div className="legal">
-              <span>© {new Date().getFullYear()} Cluefold</span>
+              <span>
+                © {new Date().getFullYear()} {brand}
+              </span>
               <Link href="/privacy">Privacy Policy</Link>
               <Link href="/cookies">Cookie Policy</Link>
               <Link href="/terms">Terms of Use</Link>

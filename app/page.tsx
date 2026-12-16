@@ -1,9 +1,10 @@
+import { brand } from "@/lib/brand";
 import { Faq, Tool, MoreTools, Schema } from "@/components/Content";
 import { absolute, meta } from "@/lib/seo";
 
 export const metadata = meta(
   "/",
-  "Crossword Solver UK – Find Answers by Clue or Letters | Cluefold",
+  `${brand} – UK Clues & Missing Letters`,
   "Solve a crossword clue with known letters or a pattern, unscramble anagrams and try a daily puzzle. Free to use, with British English first.",
 );
 
@@ -13,7 +14,7 @@ export default function Home() {
       <Schema
         value={{
           "@type": "WebSite",
-          name: "Cluefold",
+          name: brand,
           url: absolute("/"),
           inLanguage: "en-GB",
         }}
@@ -34,6 +35,10 @@ export default function Home() {
           [
             "Can I search with just a clue?",
             "Yes. Leave the tiles and answer length untouched to search all lengths. Clue matches come from a collection of clues, synonyms and definitions. Words labelled “Letters only” fit the pattern but have no matching clue in our collection.",
+          ],
+          [
+            "How do I enter an answer with more than one word?",
+            "Paste the clue with its word lengths, such as Frozen dessert (3,5). You can also choose Split words and enter 3,5 yourself. Use hyphens for a hyphenated answer, such as 6-2-3.",
           ],
           [
             "How do I change the spelling preference?",

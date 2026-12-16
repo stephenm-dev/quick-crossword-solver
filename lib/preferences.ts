@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 import type { WordResult, SearchQuery } from "./engine";
 import { rememberSearches } from "./analytics";
 
+// Keep the original storage keys so returning players retain their progress on this origin.
 const cache = new Map<string, string>();
 function subscribe(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -13,7 +14,11 @@ function subscribe(callback: () => void) {
   };
 }
 function read(key: string) {
-  if (key === "cluefold.history" && !rememberSearches()) return null;
+  if (
+    (key === "cluefold.history" || key === "cluefold.drafts") &&
+    !rememberSearches()
+  )
+    return null;
   if (cache.has(key)) return cache.get(key)!;
   try {
     return localStorage.getItem(key);
@@ -48,7 +53,8 @@ export function usePreference<T>(name: string, fallback: T) {
       localStorage.setItem(key, data);
       cache.delete(key);
     } catch {
-      if (key !== "cluefold.history") cache.set(key, data);
+      if (key !== "cluefold.history" && key !== "cluefold.drafts")
+        cache.set(key, data);
     }
     window.dispatchEvent(new Event("cluefold-storage"));
   }
@@ -64,7 +70,7 @@ export function useSaved() {
     saved: saved.filter(
       (s) =>
         typeof s?.word === "string" &&
-        /^[A-Z]{2,20}$/.test(s.word) &&
+        /^[A-Z]+(?:[ -][A-Z]+)*$/.test(s.word) &&
         (s.definition === undefined || typeof s.definition === "string"),
     ),
     toggle: (entry: WordResult) =>
@@ -88,14 +94,44 @@ function validSearch(q: SearchQuery) {
     (!Number.isInteger(q.length) || q.length < 2 || q.length > 20)
   )
     return false;
-  if (q.mode === "anagram")
-    return typeof q.letters === "string" && /^[A-Z]{2,20}$/.test(q.letters);
+  if (
+    q.pattern !== undefined &&
+    (typeof q.pattern !== "string" || !/^[A-Z? _]{0,20}$/.test(q.pattern))
+  )
+    return false;
+  if (
+    q.mode === "anagram" &&
+    (typeof q.letters !== "string" || !/^[A-Z? ]{0,30}$/.test(q.letters))
+  )
+    return false;
   return Object.entries(q).every(
     ([key, value]) =>
       key === "length" ||
+      (["double", "noVowels", "includeOriginal"].includes(key) &&
+        typeof value === "boolean") ||
       (typeof value === "string" &&
-        value.length <= (key === "clue" ? 140 : 20)),
+        value.length <=
+          (key === "clue"
+            ? 140
+            : key === "letters"
+              ? 30
+              : key === "enumeration"
+                ? 39
+                : 20)),
   );
+}
+export function useDraft(mode: SearchQuery["mode"]) {
+  const [drafts, set] = usePreference<SearchQuery[]>("drafts", []);
+  return {
+    draft: drafts.find((q) => validSearch(q) && q.mode === mode),
+    saveDraft: (q?: SearchQuery) => {
+      if (!rememberSearches()) return;
+      set((current) => [
+        ...(q ? [q] : []),
+        ...current.filter((item) => item?.mode !== mode),
+      ]);
+    },
+  };
 }
 export function useHistory() {
   const [list, set] = usePreference<SearchQuery[]>("history", []);
@@ -108,6 +144,11 @@ export function useHistory() {
           ...previous.filter((x) => JSON.stringify(x) !== JSON.stringify(q)),
         ].slice(0, 20),
       ),
-    clearHistory: () => set([]),
+    clearHistory: () => {
+      try {
+        localStorage.removeItem("cluefold.drafts");
+      } catch {}
+      set([]);
+    },
   };
 }

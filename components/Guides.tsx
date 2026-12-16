@@ -1,7 +1,8 @@
+import { brand } from "@/lib/brand";
 import Link from "next/link";
 import { coreLinks, lists } from "@/lib/seo";
 import { wordLists, featuredWords, type ToolKey } from "@/lib/catalogue";
-import { getWords } from "@/lib/dictionary";
+import { getWords, readPhrases } from "@/lib/dictionary";
 import { puzzles } from "@/lib/puzzles";
 import { ToolArt } from "./Art";
 
@@ -24,19 +25,34 @@ export function Browse() {
       <h3>By length</h3>
       <LinkList
         links={wordLists
-          .filter((i) => i.query.length)
+          .filter(
+            (i) => i.query.length && !i.query.startsWith && !i.query.endsWith,
+          )
           .map((i) => ["/" + i.slug, i.query.length + " letters"])}
       />
       <h3>By first letter</h3>
       <LinkList
         links={wordLists
-          .filter((i) => i.query.startsWith)
+          .filter((i) => i.query.startsWith && !i.query.length)
           .map((i) => ["/" + i.slug, i.query.startsWith!])}
       />
       <h3>Endings and letter groups</h3>
       <LinkList
         links={wordLists
-          .filter((i) => i.query.endsWith || i.query.contains)
+          .filter(
+            (i) => (i.query.endsWith || i.query.contains) && !i.query.length,
+          )
+          .map((i) => ["/" + i.slug, i.title])}
+      />
+      <h3>More patterns</h3>
+      <LinkList
+        links={wordLists
+          .filter(
+            (i) =>
+              i.query.double ||
+              i.query.noVowels ||
+              (i.query.length && (i.query.startsWith || i.query.endsWith)),
+          )
           .map((i) => ["/" + i.slug, i.title])}
       />
       <h3>Crossword answers and definitions</h3>
@@ -147,10 +163,10 @@ export function Sources() {
   return (
     <>
       <p>
-        Cluefold searches {getWords().length.toLocaleString("en-GB")}{" "}
-        single-word forms between 2 and 20 letters. Crossword searches also
-        include selected proper names. Inflections, spelling variants and
-        uncommon words are included.
+        {brand} searches {getWords().length.toLocaleString("en-GB")} single-word
+        forms between 2 and 20 letters. Crossword searches also include selected
+        proper names and {readPhrases().length.toLocaleString("en-GB")}{" "}
+        multi-word and hyphenated answers.
       </p>
       <h2>Spellings</h2>
       <p>
@@ -177,6 +193,17 @@ export function Sources() {
         </a>
         .
       </p>
+      <h2>Multi-word answers and pronunciation</h2>
+      <p>
+        We use selected WordNet phrases and additional reviewed answers. Include
+        a word count such as (3,5) or (6-2-3) to match those groups exactly.
+      </p>
+      <p>
+        The <Link href="/rhyming-dictionary">rhyming dictionary</Link> uses
+        Carnegie Mellon University’s CMUdict. It describes American
+        pronunciations, so check rhymes against your accent.{" "}
+        <a href="/extra/CMUdict.txt">Read the CMUdict notice</a>.
+      </p>
       <h2>Clues and ranking</h2>
       <p>
         We combine a separate collection of crossword clues with the{" "}
@@ -197,6 +224,24 @@ export function Sources() {
 }
 
 export function ToolGuide({ slug }: { slug: ToolKey }) {
+  if (slug === "word-unscrambler")
+    return (
+      <section className="reading">
+        <h2>Find words that use a blank</h2>
+        <p>
+          Enter ST?NE and choose five letters. The blank can stand for O in
+          STONE or I in STEIN. To use a specific letter in the third square,
+          select Add crossing letters.
+        </p>
+        <LinkList
+          links={[
+            ["/word-wheel-solver", "Word Wheel Solver"],
+            ["/word-finder", "Word Finder"],
+            ["/anagram-solver", "Anagram Solver"],
+          ]}
+        />
+      </section>
+    );
   if (slug === "word-finder") return <Browse />;
   const anagram = slug === "anagram-solver";
   const missing = slug === "crossword-solver/missing-letters";
@@ -235,10 +280,15 @@ export function ToolGuide({ slug }: { slug: ToolKey }) {
         <>
           <h2>How to use the crossword clue solver</h2>
           <p>
-            Take “Very happy (6)”. Enter the clue and select six letters. If you
-            have E from an answer crossing the first square, add it to the first
-            tile. A second E in the fifth position gives E???E?. ELATED fits
-            both the meaning and the grid.
+            Take “Very happy (6)”. Paste the clue and its number to set six
+            tiles. If you have E from an answer crossing the first square, add
+            it to the first tile. A second E in the fifth position gives E???E?.
+            ELATED fits both the meaning and the grid.
+          </p>
+          <p>
+            Paste “Frozen dessert (3,5)” to split the tiles into two groups. The
+            space in ICE CREAM sits between the groups. Select Hints only to
+            uncover just one letter at a time.
           </p>
           <p>
             For a UK crossword, check spelling before you change a crossing

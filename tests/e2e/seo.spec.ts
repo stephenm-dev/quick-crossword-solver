@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { brand } from "../../lib/brand";
 import { staticSlugs } from "../../lib/catalogue";
 
 test("sitemap resolves to unique, linked, server-rendered pages", async ({
@@ -30,6 +31,7 @@ test("sitemap resolves to unique, linked, server-rendered pages", async ({
     "/saved-words",
     "/daily-crossword/archive",
     "/dictionary/WordNet.txt",
+    "/extra/CMUdict.txt",
     "/dictionary/SCOWL.txt",
   ]);
   const titles = new Set<string>(),
@@ -47,6 +49,10 @@ test("sitemap resolves to unique, linked, server-rendered pages", async ({
       /<meta name="description" content="([^"]+)"/,
     )?.[1];
     expect(title, path).toBeTruthy();
+    expect(title, path).toContain(brand);
+    expect(html, path).toContain(
+      'property="og:site_name" content="' + brand + '"',
+    );
     expect(description, path).toBeTruthy();
     expect(titles.has(title!), path + " duplicate title").toBeFalsy();
     expect(
@@ -84,4 +90,43 @@ test("sitemap resolves to unique, linked, server-rendered pages", async ({
     "/search/unknown",
   ])
     expect((await request.get(path)).status(), path).toBe(404);
+});
+
+test("site name is consistent across the install manifest, links and homepage", async ({
+  request,
+  page,
+}) => {
+  const manifest = await (await request.get("/manifest.webmanifest")).json();
+  expect(manifest.name).toBe("Quick Crossword Solver");
+  for (const icon of manifest.icons) {
+    const response = await request.get(icon.src);
+    expect(response.ok()).toBeTruthy();
+    expect(response.headers()["content-type"]).toContain("image/png");
+  }
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: brand + " home" })).toHaveCount(
+    2,
+  );
+  const schemas = await page
+    .locator('script[type="application/ld+json"]')
+    .allTextContents();
+  expect(schemas.map((json) => JSON.parse(json))).toContainEqual(
+    expect.objectContaining({ "@type": "WebSite", name: brand }),
+  );
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [1440, 1211, 1180, 1021, 981, 980, 540, 390, 366, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    const margins = await page.evaluate(() => {
+      const pos = (selector: string) =>
+        document.querySelector(selector)!.getBoundingClientRect();
+      const menu = pos(".menu-icon");
+      const edge = menu.width ? menu.right : pos(".theme-toggle").right;
+      const firstControl = menu.width ? pos(".settings-button") : pos("nav a");
+      return [
+        window.innerWidth - edge,
+        firstControl.left - pos("header .brand").right,
+      ];
+    });
+    expect(Math.min(...margins), String(width)).toBeGreaterThan(4);
+  }
 });

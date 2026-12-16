@@ -8,7 +8,19 @@ self.onmessage = async ({
   const { query, locale, id } = data;
   try {
     const results = await searchWords(query, locale);
-    self.postMessage({ id, results });
+    const alternatives: { pattern: string; index: number }[] = [];
+    // Try releasing one crossing at a time. Every retry uses the same cached length.
+    if (query.mode === "crossword" && query.pattern && !results.length) {
+      const letters = query.pattern;
+      for (let i = 0; i < letters.length && alternatives.length < 3; i++) {
+        if (!/[A-Z]/.test(letters[i])) continue;
+        const pattern = letters.slice(0, i) + "?" + letters.slice(i + 1);
+        if (!/[A-Z]/.test(pattern) && !query.clue) continue;
+        const found = await searchWords({ ...query, pattern }, locale);
+        if (found.length) alternatives.push({ pattern, index: i });
+      }
+    }
+    self.postMessage({ id, results, alternatives });
   } catch {
     self.postMessage({ id, error: true });
   }

@@ -74,7 +74,12 @@ const tools = [
 export function MoreTools() {
   return (
     <section className="more">
-      <h2>More word tools</h2>
+      <div className="section-heading">
+        <h2>More word tools</h2>
+        <Link href="/tools" className="text-action">
+          All tools <ArrowRight size={17} />
+        </Link>
+      </div>
       <div className="tool-links">
         {tools.map(([type, href, name, desc]) => (
           <Link className="panel tool-link" href={href} key={type}>
@@ -115,7 +120,7 @@ export function Tool({
         <Spelling />
       </section>
       <div className="workbench">
-        <Solver initial={initial} key={path} />
+        <Solver initial={initial} key={path} rememberDraft />
         <aside>
           <DailyPuzzle compact />
           <AdSlot placement="sidebar" />

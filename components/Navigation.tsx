@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { usePreference, useSpelling } from "@/lib/preferences";
+import { ReadingSettings } from "./ReadingSettings";
 import { Brand } from "./Art";
 
 const links = [
@@ -11,6 +12,7 @@ const links = [
   ["/anagram-solver", "Anagram Solver"],
   ["/word-finder", "Word Finder"],
   ["/daily-crossword", "Daily Puzzle"],
+  ["/tools", "All tools"],
   ["/saved-words", "Saved Words"],
 ];
 export function Navigation() {
@@ -72,13 +74,14 @@ export function Navigation() {
               }
               onClick={() => setOpen(false)}
             >
-              {i === 4 && <Bookmark size={19} />} {title}
+              {href === "/saved-words" && <Bookmark size={19} />} {title}
             </Link>
           ))}
           <div className="mobile-spelling">
             <Spelling />
           </div>
         </nav>
+        <ReadingSettings />
         <button
           type="button"
           className="theme-toggle icon-button"

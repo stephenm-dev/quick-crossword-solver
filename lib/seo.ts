@@ -1,6 +1,7 @@
+import { brand, domain } from "./brand";
 import type { Metadata } from "next";
 export const site = new URL(
-  process.env.NEXT_PUBLIC_SITE_URL || "https://cluefold.co.uk",
+  process.env.NEXT_PUBLIC_SITE_URL || `https://${domain}`,
 );
 export const absolute = (path: string) => new URL(path, site).href;
 
@@ -16,7 +17,7 @@ export function meta(
     alternates: { canonical: path },
     openGraph: {
       type: "website",
-      siteName: "Cluefold",
+      siteName: brand,
       locale: "en_GB",
       title,
       description,
@@ -32,6 +33,7 @@ export const coreLinks = [
   ["/word-finder", "Word Finder"],
   ["/daily-crossword", "Daily Puzzle"],
   ["/daily-crossword/archive", "Puzzle Archive"],
+  ["/tools", "All word tools"],
 ];
 export const resources = [
   ["/how-to-solve-crosswords", "How to Solve Crosswords"],
@@ -47,4 +49,5 @@ export const lists = [
   ["/words-starting-with/a", "Words starting with A"],
   ["/words-ending-in/ing", "Words ending in ING"],
   ["/words-containing/tion", "Words containing TION"],
+  ["/crossword-clues", "Crossword clues"],
 ];
