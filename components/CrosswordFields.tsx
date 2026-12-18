@@ -2,7 +2,7 @@
 import { useTranslation } from "@/components/i18n/Translation";
 import { ClueTranslation } from "./i18n/ClueTranslation";
 import { fieldCopy } from "@/lib/i18n/fields";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Eraser, Minus, Plus } from "lucide-react";
 import type { SearchQuery } from "@/lib/engine";
 import { crosswordLayout, withClue } from "@/lib/solve-help";
@@ -14,14 +14,18 @@ export function CrosswordFields({
   set,
   hints,
   onHints,
+  patternFirst,
 }: {
   query: Crossword;
   set: (q: Crossword) => void;
   hints: boolean;
   onHints: (next: boolean) => void;
+  patternFirst: boolean;
 }) {
   const { code, t } = useTranslation();
   const f = fieldCopy(code);
+  const clueInput = useRef<HTMLInputElement>(null);
+  const [showClue, setShowClue] = useState(false);
   const [custom, setCustom] = useState(false);
   const { length, groups, conflict, clue, enumeration } = crosswordLayout(q);
   const pattern = q.pattern || "?".repeat(length ?? q.length ?? 6);
@@ -43,35 +47,38 @@ export function CrosswordFields({
       set({ ...q, clue, enumeration: undefined, length: n });
     } else setCustom(true);
   }
+  const clueField = (
+    <label className="field">
+      <span>
+        {t?.clue ?? "Crossword clue"}{" "}
+        <span className="optional">({t?.optional ?? "optional"})</span>
+      </span>
+      <input
+        className="control"
+        lang="en"
+        dir="ltr"
+        ref={clueInput}
+        onFocus={patternFirst ? () => setShowClue(true) : undefined}
+        maxLength={140}
+        value={q.clue || ""}
+        onChange={(e) => {
+          const next = withClue(q, e.target.value);
+          if (next.clue?.match(/\(\d[^)]*\)$/)) {
+            setCustom(false);
+            next.enumeration = undefined;
+          }
+          set(next);
+        }}
+        placeholder={
+          t ? `Shade or hue (6) · ${t.exampleShade}` : "e.g. Shade or hue (6)"
+        }
+      />
+    </label>
+  );
   return (
     <>
-      <div className="cross-fields">
-        <label className="field">
-          <span>
-            {t?.clue ?? "Crossword clue"}{" "}
-            <span className="optional">({t?.optional ?? "optional"})</span>
-          </span>
-          <input
-            className="control"
-            lang="en"
-            dir="ltr"
-            maxLength={140}
-            value={q.clue || ""}
-            onChange={(e) => {
-              const next = withClue(q, e.target.value);
-              if (next.clue?.match(/\(\d[^)]*\)$/)) {
-                setCustom(false);
-                next.enumeration = undefined;
-              }
-              set(next);
-            }}
-            placeholder={
-              t
-                ? `Shade or hue (6) · ${t.exampleShade}`
-                : "e.g. Shade or hue (6)"
-            }
-          />
-        </label>
+      <div className={patternFirst ? "pattern-first" : "cross-fields"}>
+        {!patternFirst && clueField}
         <div className="field">
           <span id="length-label">{t?.length ?? "Answer length"}</span>
           <div className="stepper" dir="ltr">
@@ -211,6 +218,24 @@ export function CrosswordFields({
           </label>
         </div>
       </div>
+      {patternFirst && (
+        <div className="mt-3">
+          {showClue || q.clue ? (
+            clueField
+          ) : (
+            <button
+              className="text-action"
+              type="button"
+              onClick={() => {
+                setShowClue(true);
+                requestAnimationFrame(() => clueInput.current?.focus());
+              }}
+            >
+              <Plus size={17} aria-hidden /> Add a crossword clue
+            </button>
+          )}
+        </div>
+      )}
     </>
   );
 }

@@ -116,24 +116,24 @@ export const tools = {
   },
   "crossword-solver/missing-letters": {
     title: "Missing Letter Finder",
-    seo: "Crossword Solver with Missing Letters",
+    seo: "Missing Letter Finder for Crosswords",
     subtitle:
-      "Fill in the crossing letters and leave an empty tile for each gap.",
+      "Enter the letters you know. Leave a gap for each missing letter.",
     description:
-      "Find missing letters in a crossword answer. Type a pattern, paste question marks or use blank tiles for unknown letters.",
+      "Find crossword answers with missing letters. Paste a pattern like A??LE, check possible words and names, then add a crossing letter to narrow the list.",
     initial: { mode: "crossword" },
     faqs: [
       [
-        "How should I enter two consecutive gaps?",
-        "Use one question mark for each missing letter. A??LE has five letters, so it can match APPLE. A?LE has four and will give different answers.",
+        "How do I paste a pattern with two gaps?",
+        "Paste A??LE or A__LE into any tile. Both patterns set the answer length to five. Each question mark, underscore or space stands for one missing letter.",
       ],
       [
-        "How do I paste a crossword pattern?",
-        "Paste the entire pattern into any letter tile. Spaces, underscores and question marks each take one position. A pasted pattern sets the answer length automatically.",
+        "Can I find place names from crossing letters?",
+        "Yes. Try P?R?S without a clue, then choose Proper names in the results to find PARIS. The dictionary includes a selection of names.",
       ],
       [
-        "Why do the results have yellow letters?",
-        "Yellow highlights show the letters that complete the gaps. If a crossing letter is wrong, clear that tile and search again.",
+        "What if no words fit?",
+        "Count the squares again, including any gaps at the ends. Clear the crossing letter you trust least and search again. If a word now fits, check the clue that gave you that letter.",
       ],
     ],
   },
@@ -148,7 +148,7 @@ export const tools = {
     faqs: [
       [
         "What is an exact anagram?",
-        "An exact anagram uses every letter once for each time it appears. LISTEN can become SILENT, ENLIST, INLETS or TINSEL. The original spelling is left out.",
+        "An exact anagram uses every letter as many times as it appears. LISTEN can become SILENT, ENLIST, INLETS or TINSEL. Tick “Include original word” to see LISTEN too.",
       ],
       [
         "Can I make a shorter word?",
@@ -162,20 +162,24 @@ export const tools = {
   },
   "word-unscrambler": {
     title: "Word Unscrambler",
-    seo: "Word Unscrambler – Make Words from Your Letters",
+    seo: "Word Unscrambler with Blank Tiles",
     subtitle:
-      "Use any or all of your letters, including up to two blank tiles.",
+      "Make words from your letters. Use a question mark for a blank tile.",
     description:
-      "Make English words from a rack of letters. Filter by length or crossing letters and check which letters fill your blank tiles.",
+      "Unscramble letters with up to two blank tiles. Find shorter words, see which letters the blanks supply and use crossing letters to fix them in place.",
     initial: { mode: "anagram", letters: "", includeOriginal: true },
     faqs: [
       [
-        "How is this different from the anagram solver?",
-        "The unscrambler keeps the letters in their original order as a possible result too. Select a shorter length to find words made from a subset of your rack.",
+        "How many blank tiles can I use?",
+        "Use up to two. Type a question mark or choose Add blank for each one. The results underline the letters supplied by blanks.",
       ],
       [
-        "How can I use a blank?",
-        "Add a question mark or choose Add blank. A blank can represent any one letter, highlighted in yellow in the results.",
+        "Can I use the same letter twice?",
+        "You need one tile for each letter. To make APPLE from APEL, add a second P or a blank tile.",
+      ],
+      [
+        "Why does my original word appear?",
+        "This page includes your original word by default. Enter LISTEN and you’ll see it alongside its anagrams. Untick “Include original word” to leave it out.",
       ],
     ],
   },

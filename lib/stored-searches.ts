@@ -25,7 +25,10 @@ export function restoreSaved(items: unknown[]): WordResult[] {
     const entry: WordResult = {
       word,
       match:
-        match === "clue" || match === "exact" || match === "shorter"
+        match === "clue" ||
+        match === "exact" ||
+        match === "shorter" ||
+        match === "original"
           ? match
           : "letters",
     };

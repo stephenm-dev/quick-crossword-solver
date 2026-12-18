@@ -27,7 +27,7 @@ export type SearchQuery = (
 export type WordResult = {
   word: string;
   definition?: string;
-  match: "clue" | "letters" | "exact" | "shorter";
+  match: "clue" | "letters" | "exact" | "shorter" | "original";
   reason?: string;
   rare?: boolean;
   variant?: "GB" | "US" | "name";
@@ -464,22 +464,15 @@ export function createSearchEngine(
       for (const row of rows) {
         const [word, , variant] = row;
         if (variant === "name" && query.mode !== "crossword") continue;
-        if (
-          query.mode === "anagram" &&
-          !query.includeOriginal &&
-          letters === word
-        )
-          continue;
+        const original = query.mode === "anagram" && letters === word;
+        if (original && !query.includeOriginal) continue;
         if (!accepts(word)) continue;
         const evidence = scoreClue?.(row);
         if (!evidence && !allowLetters) continue;
-        const match = letters
-          ? exact
-            ? "exact"
-            : "shorter"
-          : evidence
-            ? "clue"
-            : "letters";
+        let match: WordResult["match"];
+        if (original) match = "original";
+        else if (letters) match = exact ? "exact" : "shorter";
+        else match = evidence ? "clue" : "letters";
         const score = letters ? word.length : (evidence?.score ?? 0);
         const hit = resultFor(row, match, locale, score, evidence);
         if (blanks) {

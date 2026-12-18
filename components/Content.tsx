@@ -65,10 +65,10 @@ const tools = [
   ],
   ["finder", "/word-finder", "Word Finder", "Find words that fit your rules."],
   [
-    "guide",
-    "/crossword-tips",
-    "Crossword Tips",
-    "Get better at solving clues.",
+    "cryptic",
+    "/cryptic-crossword-helper",
+    "Cryptic Helper",
+    "Spot wordplay in a clue.",
   ],
 ] as const;
 export function MoreTools() {
@@ -109,20 +109,27 @@ export function Tool({
   path: string;
   language?: string;
 }) {
+  const illustrated = path !== "/" && language === "en-GB";
   return (
     <>
-      <section className="intro">
+      <section className={illustrated ? "intro illustrated-heading" : "intro"}>
+        {illustrated && <ToolArt type={initial.mode} />}
         <div>
           <h1>
             {title}
-            <Rays />
+            {!illustrated && <Rays />}
           </h1>
           <p>{subtitle}</p>
         </div>
         <Spelling />
       </section>
       <div className="workbench">
-        <Solver initial={initial} key={path} rememberDraft />
+        <Solver
+          initial={initial}
+          key={path}
+          rememberDraft
+          patternFirst={path === "/crossword-solver/missing-letters"}
+        />
         <aside>
           <DailyPuzzle compact />
           <AdSlot placement="sidebar" />

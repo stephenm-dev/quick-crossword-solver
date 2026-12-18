@@ -16,6 +16,21 @@ import { Solver } from "./Solver";
 import { Spelling } from "./Navigation";
 
 type List = (typeof wordLists)[number];
+const initialLists = wordLists.filter(
+  ({ query }) => query.startsWith && !query.length,
+);
+
+function relatedLists(list: List) {
+  const index = initialLists.indexOf(list);
+  if (index < 0) return lists.filter(([url]) => url !== "/" + list.slug);
+  return [
+    ...initialLists
+      .filter((_, i) => Math.abs(i - index) === 1)
+      .map(({ slug, title }) => ["/" + slug, title]),
+    ...lists.filter(([url]) => !url.startsWith("/words-starting-with/")),
+  ];
+}
+
 export function wordsFor({
   query: { length, startsWith, endsWith, contains, double, noVowels },
 }: List) {
@@ -171,10 +186,7 @@ export function ListPage({ list }: { list: List }) {
           .
         </p>
         <LinkList
-          links={[
-            ["/word-finder", "Browse all lists"],
-            ...lists.filter(([url]) => url !== "/" + slug),
-          ]}
+          links={[["/word", "Browse all lists"], ...relatedLists(list)]}
         />
       </div>
       <Faq

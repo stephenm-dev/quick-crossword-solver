@@ -83,7 +83,11 @@ export function Navigation() {
               href={href}
               aria-current={
                 path === href ||
-                (!t && (path.startsWith(href) || (!i && path === "/")))
+                (!t &&
+                  (path.startsWith(href) ||
+                    (!i && path === "/") ||
+                    (href === "/anagram-solver" &&
+                      path === "/word-unscrambler")))
                   ? "page"
                   : undefined
               }

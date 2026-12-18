@@ -26,6 +26,7 @@ test("bookmarks preserve valid phrases and drop invalid optional metadata", () =
     { word: "A--B" },
     phrase,
     anagram,
+    { word: "LISTEN", match: "original" },
     { word: "COLOUR" },
     {
       word: "APPLE",
@@ -40,6 +41,7 @@ test("bookmarks preserve valid phrases and drop invalid optional metadata", () =
   assert.deepEqual(restoreSaved(items), [
     phrase,
     anagram,
+    { word: "LISTEN", match: "original" },
     { word: "APPLE", match: "letters" },
     { word: "MOTHER-IN-LAW", match: "letters" },
   ]);

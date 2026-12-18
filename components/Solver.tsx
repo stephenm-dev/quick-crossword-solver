@@ -21,6 +21,12 @@ import { useDraft } from "@/lib/preferences";
 import { Results } from "./Results";
 import { AdSlot } from "./AdSlot";
 
+const patternExamples: SearchQuery[] = ["A??LE", "C?L?U?", "P?R?S"].map(
+  (pattern) => ({ mode: "crossword", pattern }),
+);
+const rackExamples: SearchQuery[] = ["ST?NE", "APEL?", "LISTEN"].map(
+  (letters) => ({ mode: "anagram", letters }),
+);
 const samples: Record<SearchQuery["mode"], SearchQuery[]> = {
   crossword: [
     { mode: "crossword", clue: "Shade or hue", pattern: "C?L?U?" },
@@ -44,7 +50,7 @@ function describeQuery(
 ) {
   const f = fieldCopy(code);
   if (q.mode === "crossword")
-    return example
+    return example && q.clue
       ? q.clue?.includes("(")
         ? q.clue
         : q.clue + " (" + q.pattern?.length + ")"
@@ -60,7 +66,10 @@ function describeQuery(
   if (q.mode === "anagram")
     return (
       q.letters +
-      (q.pattern ? " · " + q.pattern : q.length ? " (" + q.length + ")" : "")
+      (q.pattern ? " · " + q.pattern : q.length ? " (" + q.length + ")" : "") +
+      (q.includeOriginal && q.letters.trim()
+        ? " · " + (f?.includeOriginal ?? "Include original word")
+        : "")
     );
   return [
     q.pattern,
@@ -97,11 +106,18 @@ const finderFields = [
 export function Solver({
   initial,
   rememberDraft = false,
+  patternFirst = false,
 }: {
   initial: SearchQuery;
   rememberDraft?: boolean;
+  patternFirst?: boolean;
 }) {
   const { mode } = initial;
+  const examples = patternFirst
+    ? patternExamples
+    : initial.mode === "anagram" && initial.includeOriginal
+      ? rackExamples
+      : samples[mode];
   const language = useTranslation();
   const { code, t } = language;
   const f = fieldCopy(code);
@@ -122,22 +138,21 @@ export function Solver({
   const [formKey, setFormKey] = useState(0);
   const { draft, saveDraft } = useDraft(mode);
   const [hideDraft, setHideDraft] = useState(false);
-  const unscramble = initial.mode === "anagram" && initial.includeOriginal;
   useEffect(() => {
     if (!rememberDraft) return;
     // Delay consumption until mount is committed, even in development Strict Mode.
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
-      const translated = takeSearch(location.pathname, mode);
-      if (translated) {
-        setQuery(translated.query);
-        setHideDraft(true);
-        setHints(translated.hints);
-        if (translated.submitted) run(translated.query, true);
+      const transfer = takeSearch(location.pathname, mode);
+      if (transfer) {
+        setQuery(transfer.query);
+        setHideDraft(!!describe(transfer.query).trim());
+        setHints(transfer.hints);
+        if (transfer.submitted) run(transfer.query, transfer.restoring);
         return;
       }
-      if (mode !== "anagram" || unscramble) return;
+      if (mode !== "anagram") return;
       const next = takeAnagram();
       if (!next) return;
       setQuery(next);
@@ -147,7 +162,7 @@ export function Solver({
     return () => {
       cancelled = true;
     };
-  }, [mode, rememberDraft, unscramble]);
+  }, [mode, rememberDraft]);
   const [completed, setCompleted] = useState<{
     results: WordResult[];
     query: SearchQuery;
@@ -156,7 +171,13 @@ export function Solver({
   } | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (!rememberDraft || query === initial) return;
+    if (!rememberDraft) return;
+    // The unscrambler preset must follow a language switch even before typing.
+    if (
+      query === initial &&
+      !(query.mode === "anagram" && query.includeOriginal)
+    )
+      return;
     return trackSearch({ query, submitted: !!completed || busy, hints });
   }, [query, completed, busy, hints, rememberDraft, initial]);
   const [error, setError] = useState("");
@@ -224,8 +245,6 @@ export function Solver({
           f?.need ??
             "The answer needs more letters than you supplied. Add letters or a blank.",
         );
-      if (unscramble) q.includeOriginal = true;
-      else delete q.includeOriginal;
     } else {
       if (
         !q.length &&
@@ -343,6 +362,7 @@ export function Solver({
         <div className="solver-body">
           {query.mode === "crossword" ? (
             <CrosswordFields
+              patternFirst={patternFirst}
               query={query}
               set={update}
               hints={hints}
@@ -428,9 +448,7 @@ export function Solver({
                   {mode === "crossword"
                     ? (f?.answers ?? "Find Answers")
                     : mode === "anagram"
-                      ? unscramble
-                        ? (f?.unscramble ?? "Unscramble")
-                        : (f?.anagrams ?? "Find Anagrams")
+                      ? (f?.anagrams ?? "Find Anagrams")
                       : (t?.submit ?? "Find Words")}
                 </>
               )}
@@ -453,7 +471,7 @@ export function Solver({
             <Lightbulb size={18} />
             {t?.examples ?? "Try an example"}
           </span>
-          {samples[mode].map((q, i) => {
+          {examples.map((q, i) => {
             const translated =
               q.mode === "crossword" && clueTranslation(language.clues, q.clue);
             return (
@@ -462,7 +480,15 @@ export function Solver({
                 key={i}
                 lang={mode === "finder" || translated ? undefined : "en"}
                 dir={translated ? undefined : "ltr"}
-                onClick={() => replay(q)}
+                onClick={() =>
+                  replay(
+                    q.mode === "anagram" &&
+                      query.mode === "anagram" &&
+                      query.includeOriginal
+                      ? { ...q, includeOriginal: true }
+                      : q,
+                  )
+                }
               >
                 {translated ? (
                   <>

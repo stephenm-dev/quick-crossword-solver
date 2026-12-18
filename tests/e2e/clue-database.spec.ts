@@ -10,9 +10,16 @@ test("the clue index loads only the requested length and shows the matching Word
   });
   await page.goto("/crossword-clues");
   await page
-    .getByLabel("Crossword clue")
+    .getByRole("searchbox", { name: "Find a clue guide" })
     .fill("A small portable timepiece (5)");
-  await page.getByRole("button", { name: "Find Answers" }).click();
+  await expect(
+    page.getByText("No guide matches.", { exact: false }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Search all clues" }).click();
+  await expect(page).toHaveURL(/\/crossword-solver$/);
+  await expect(page.getByLabel("Crossword clue")).toHaveValue(
+    "A small portable timepiece (5)",
+  );
   const first = page.locator(".word-row").first();
   await expect(first.locator(".match-word")).toHaveText("WATCH");
   await expect(first.locator(".evidence")).toContainText(
@@ -22,6 +29,10 @@ test("the clue index loads only the requested length and shows the matching Word
     "a small portable timepiece",
   );
   expect(files).toEqual(["/dictionary/clues/5.json.gz"]);
+  await page.locator(".history summary").click();
+  await expect(page.locator(".history")).toContainText(
+    "A small portable timepiece",
+  );
 });
 
 test("clue guides count crossing letters across word boundaries", async ({

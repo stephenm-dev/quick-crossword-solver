@@ -93,22 +93,34 @@ export function AnagramFields({
           "Use up to two question marks for blank tiles. Each blank stands for one letter."}
       </p>
       <LengthFilter length={q.length} set={resize} />
-      <button
-        className="text-action mt-3"
-        type="button"
-        aria-expanded={!!q.pattern}
-        onClick={() => {
-          if (q.pattern) set({ ...q, pattern: undefined, length: undefined });
-          else {
-            const n = q.length ?? (count >= 2 && count <= 20 ? count : 6);
-            set({ ...q, pattern: "?".repeat(n), length: n });
-          }
-        }}
-      >
-        {q.pattern
-          ? (f?.removeCross ?? "Remove crossing letters")
-          : (f?.addCross ?? "Add crossing letters")}
-      </button>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4">
+        <label className="hint-switch py-3">
+          <input
+            type="checkbox"
+            checked={!!q.includeOriginal}
+            onChange={(e) =>
+              set({ ...q, includeOriginal: e.target.checked || undefined })
+            }
+          />
+          {f?.includeOriginal ?? "Include original word"}
+        </label>
+        <button
+          className="text-action"
+          type="button"
+          aria-expanded={!!q.pattern}
+          onClick={() => {
+            if (q.pattern) set({ ...q, pattern: undefined, length: undefined });
+            else {
+              const n = q.length ?? (count >= 2 && count <= 20 ? count : 6);
+              set({ ...q, pattern: "?".repeat(n), length: n });
+            }
+          }}
+        >
+          {q.pattern
+            ? (f?.removeCross ?? "Remove crossing letters")
+            : (f?.addCross ?? "Add crossing letters")}
+        </button>
+      </div>
       {q.pattern && (
         <>
           <LetterTiles

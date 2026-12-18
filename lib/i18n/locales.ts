@@ -54,6 +54,8 @@ export function languageAlternates(tool: Tool) {
 export const pageLanguage = (path: string) => {
   const route = localRoute(path.slice(1));
   if (route) return route;
+  if (path === "/word-unscrambler")
+    return { code: "en", tool: "anagram" } as const;
   const tool = tools.find((mode) => path === routeFor("en", mode));
   return { code: "en" as const, tool: tool ?? ("crossword" as const) };
 };

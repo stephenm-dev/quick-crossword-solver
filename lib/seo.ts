@@ -34,9 +34,9 @@ export function meta(
 }
 export const coreLinks = [
   ["/crossword-solver", "Crossword Solver"],
-  ["/crossword-solver/missing-letters", "Missing Letter Finder"],
   ["/anagram-solver", "Anagram Solver"],
   ["/word-finder", "Word Finder"],
+  ["/word", "Browse word lists"],
   ["/daily-crossword", "Daily Puzzle"],
   ["/daily-crossword/archive", "Puzzle Archive"],
   ["/tools", "All word tools"],

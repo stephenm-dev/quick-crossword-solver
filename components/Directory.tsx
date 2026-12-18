@@ -1,19 +1,17 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  CalendarDays,
   BookOpen,
-  Grid2X2,
-  Shuffle,
-  Search,
-  SpellCheck,
+  ListFilter,
   Lightbulb,
-  Trophy,
   BookA,
-  Puzzle,
-  AudioLines,
-  FerrisWheel,
+  CaseUpper,
+  Compass,
+  Library,
 } from "lucide-react";
+import { ToolArt, Rays, type Illustration } from "./Art";
+import { ClueIndex } from "./ClueIndex";
+import "./directory.css";
 import {
   activities,
   cluePages,
@@ -24,9 +22,7 @@ import {
 import { tools } from "@/lib/catalogue";
 import { getClues, getDefinition } from "@/lib/dictionary";
 import clues from "@/data/generated/editorial.json";
-import stats from "@/data/generated/clue-stats.json";
 import { countLetters } from "@/lib/solve-help";
-import { Solver } from "./Solver";
 import { indicators } from "@/lib/extraClues";
 import { absolute } from "@/lib/seo";
 import { LinkList } from "./Guides";
@@ -59,81 +55,151 @@ export function specialMeta(key: string) {
     return directory[key as keyof typeof directory];
 }
 
+const drawings = {
+  "cryptic-crossword-helper": "cryptic",
+  "synonym-finder": "synonyms",
+  "codeword-solver": "codeword",
+  "word-wheel-solver": "wheel",
+  "rhyming-dictionary": "rhymes",
+  "crossword-abbreviations": "abbreviations",
+  "crossword-clues": "index",
+} as const satisfies Record<ExtraKey | "crossword-clues", Illustration>;
+
+type Entry = readonly [
+  slug:
+    keyof typeof tools | ExtraKey | keyof typeof activities | "daily-crossword",
+  art: Illustration,
+  description: string,
+];
+
+const mainTools: Entry[] = [
+  [
+    "crossword-solver",
+    "crossword",
+    "Enter a clue, fill in missing letters or use both.",
+  ],
+  [
+    "anagram-solver",
+    "anagram",
+    "Unscramble letters into full anagrams and shorter words.",
+  ],
+  [
+    "word-finder",
+    "finder",
+    "Filter words by length, pattern or letters to include.",
+  ],
+];
+
+const specialistTools = [
+  ["cryptic-crossword-helper", "Spot hidden words and decode the wordplay."],
+  ["synonym-finder", "Find another word with a similar meaning."],
+  ["codeword-solver", "Match numbers to letters across your grid."],
+  ["word-wheel-solver", "Build words around a centre letter."],
+  ["rhyming-dictionary", "Find words with the same ending sound."],
+] as const;
+
+const play: Entry[] = [
+  [
+    "daily-crossword",
+    "daily",
+    "Solve one new clue each day and build a streak.",
+  ],
+  ["mini-crossword", "mini", "Fit six answers into a fresh 5×5 grid each day."],
+  [
+    "weekly-challenge",
+    "weekly",
+    "Try a quick clue, an anagram and a cryptic clue.",
+  ],
+];
+
+const references = [
+  ["/crossword-clues", "Crossword Clue Index", Library],
+  ["/crossword-abbreviations", "Crossword Abbreviations", CaseUpper],
+  ["/word", "Word Lists", ListFilter],
+  ["/common-crossword-answers", "Common Crossword Answers", BookA],
+  ["/cryptic-crossword-indicators", "Cryptic Indicators", Compass],
+  ["/crossword-tips", "Cryptic Crossword Tips", Lightbulb],
+  ["/how-to-solve-crosswords", "How to Solve Crosswords", BookOpen],
+] as const;
+
+function nameFor(slug: Entry[0]) {
+  if (slug === "daily-crossword") return "Daily Puzzle";
+  if (slug === "mini-crossword") return "Mini Crossword";
+  if (slug === "cryptic-crossword-helper") return "Cryptic Helper";
+  if (Object.hasOwn(tools, slug))
+    return tools[slug as keyof typeof tools].title;
+  return directory[slug as ExtraKey | keyof typeof activities][0];
+}
+
 function AllTools() {
-  const solverLinks = Object.entries(tools).map(
-    ([key, tool]) => [key, [tool.title, tool.subtitle]] as const,
-  );
-  const sets = [
-    {
-      heading: "Crosswords and letters",
-      cards: [
-        ...solverLinks,
-        ["crossword-clues", collections["crossword-clues"]] as const,
-      ],
-      icons: [Grid2X2, Search, Shuffle, SpellCheck, BookA, BookOpen],
-    },
-    {
-      heading: "More solving tools",
-      cards: Object.entries(extraTools),
-      icons: [Lightbulb, BookOpen, BookA, Puzzle, FerrisWheel, AudioLines],
-    },
-    {
-      heading: "Play and practise",
-      cards: [
-        [
-          "daily-crossword",
-          [
-            "Daily Puzzle",
-            "Try a new clue each day and keep your streak going.",
-          ],
-        ] as const,
-        ...Object.entries(activities),
-      ],
-      icons: [CalendarDays, Grid2X2, Trophy],
-    },
-  ];
+  const sections = [
+    ["Main tools", mainTools],
+    [
+      "Specialist tools",
+      specialistTools.map(([slug, description]): Entry => [
+        slug,
+        drawings[slug],
+        description,
+      ]),
+    ],
+    ["Play and practise", play],
+  ] as const;
   return (
-    <>
-      {sets.map(({ heading, cards, icons }) => (
-        <section className="more" key={heading}>
+    <div className="tool-directory">
+      {sections.map(([heading, items]) => (
+        <section key={heading} aria-label={heading}>
           <h2>{heading}</h2>
-          <div className="tool-links">
-            {cards.map(([slug, [title, desc]], i) => {
-              const Icon = icons[i];
-              return (
-                <Link
-                  prefetch={false}
-                  className="panel tool-link compact-tool"
-                  key={slug}
-                  href={"/" + slug}
-                >
-                  <span>
-                    <Icon size={23} />
-                  </span>
-                  <div>
-                    <h3>{title}</h3>
-                    <p>{desc}</p>
-                  </div>
-                  <ArrowRight size={18} />
-                </Link>
-              );
-            })}
+          <div
+            className={
+              heading === "Specialist tools"
+                ? "directory-grid specialist"
+                : "directory-grid"
+            }
+          >
+            {items.map(([slug, art, description]) => (
+              <Link
+                prefetch={false}
+                key={slug}
+                href={"/" + slug}
+                className="panel directory-card"
+              >
+                <ToolArt type={art} />
+                <div>
+                  <h3>{nameFor(slug)}</h3>
+                  <p>{description}</p>
+                </div>
+                <ArrowRight size={18} aria-hidden />
+              </Link>
+            ))}
           </div>
         </section>
       ))}
-      <section className="more">
+      <section aria-label="Guides and reference">
         <h2>Guides and reference</h2>
-        <LinkList
-          links={[
-            ["/word", "Word lists"],
-            ["/cryptic-crossword-indicators", "Cryptic indicators"],
-            ["/common-crossword-answers", "Common answers"],
-            ["/crossword-tips", "Crossword tips"],
-            ["/how-to-solve-crosswords", "How to solve crosswords"],
-          ]}
-        />
+        <div className="directory-reference">
+          {references.map(([href, title, Icon]) => (
+            <Link prefetch={false} href={href} key={href}>
+              <Icon size={20} aria-hidden />
+              {title}
+            </Link>
+          ))}
+        </div>
       </section>
-    </>
+      <Schema
+        value={{
+          "@type": "ItemList",
+          name: collections.tools[0],
+          itemListElement: sections
+            .flatMap(([, entries]) => entries)
+            .map(([slug], index) => ({
+              "@type": "ListItem",
+              position: index + 1,
+              name: nameFor(slug),
+              url: absolute("/" + slug),
+            })),
+        }}
+      />
+    </div>
   );
 }
 
@@ -195,6 +261,12 @@ export function DirectoryPage({ slug }: { slug: string }) {
     );
   }
   const [title, description] = directory[slug as keyof typeof directory];
+  const drawing =
+    slug === "common-crossword-answers"
+      ? "guide"
+      : Object.hasOwn(drawings, slug)
+        ? drawings[slug as keyof typeof drawings]
+        : undefined;
   const activity = Object.hasOwn(activities, slug);
   const extra = Object.hasOwn(extraTools, slug);
   return (
@@ -210,9 +282,13 @@ export function DirectoryPage({ slug }: { slug: string }) {
         }
       />
       {!activity && (
-        <div className="intro">
+        <div className={drawing ? "intro illustrated-heading" : "intro"}>
+          {drawing && <ToolArt type={drawing} />}
           <div>
-            <h1>{title}</h1>
+            <h1>
+              {title}
+              {slug === "tools" && <Rays />}
+            </h1>
             <p>{description}</p>
           </div>
         </div>
@@ -239,14 +315,11 @@ export function DirectoryPage({ slug }: { slug: string }) {
       {slug === "tools" && <AllTools />}
       {slug === "crossword-clues" && (
         <>
-          <Solver initial={{ mode: "crossword" }} />
-          <h2 className="mt-10">Browse clue guides</h2>
-          <p className="my-4">
-            Search {stats.uniqueClues.toLocaleString("en-GB")} distinct clues
-            and dictionary meanings above, or choose a guide to compare answers
-            by length.
-          </p>
-          <LinkList links={clueLinks} />
+          <ClueIndex
+            guides={cluePages
+              .map(({ title, slug }) => ({ title, slug }))
+              .sort((a, b) => a.title.localeCompare(b.title, "en-GB"))}
+          />
           <h2 className="mt-10">More ways to solve</h2>
           <LinkList
             links={[

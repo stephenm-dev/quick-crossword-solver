@@ -59,7 +59,7 @@ export async function generateMetadata(props: Props) {
     return meta(
       path,
       "English Word Lists and Crossword Answers",
-      "Browse words by length, starting letters and endings, or look up common crossword answers and their definitions.",
+      "Browse words by length, endings and letter groups, or look up common crossword answers and their definitions.",
     );
   if (key.startsWith("word/")) {
     const word = key.slice(5).toUpperCase();
@@ -141,13 +141,19 @@ export default async function Page(props: Props) {
   if (Object.hasOwn(tools, key)) {
     const slug = key as ToolKey;
     const tool = tools[slug];
+    const parent =
+      slug === "word-unscrambler"
+        ? "anagram-solver"
+        : slug === "crossword-solver/missing-letters"
+          ? "crossword-solver"
+          : undefined;
     return (
       <>
         <Breadcrumbs
           items={
-            key.includes("/")
+            parent
               ? [
-                  ["/crossword-solver", "Crossword Solver"],
+                  ["/" + parent, tools[parent].title],
                   [path, tool.title],
                 ]
               : [[path, tool.title]]

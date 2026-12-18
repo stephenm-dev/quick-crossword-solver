@@ -40,11 +40,11 @@ export const activities = {
 export const collections = {
   tools: [
     "All word tools",
-    "Choose a solver, explore a guide or take on a new word puzzle.",
+    "Find an answer, explore a clue or try a fresh puzzle.",
   ],
   "crossword-clues": [
     "Crossword Clue Index",
-    "Look up familiar clues and narrow possible answers by length and crossing letters.",
+    "Browse crossword clues from A to Z. Choose a guide to compare answers by length and check your crossing letters.",
   ],
   "common-crossword-answers": [
     "Common Crossword Answers",

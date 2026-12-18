@@ -13,7 +13,8 @@ import Link from "next/link";
 import type { WordResult, SearchQuery } from "@/lib/engine";
 import { useSaved } from "@/lib/preferences";
 import { useTranslation } from "@/components/i18n/Translation";
-import { routeFor } from "@/lib/i18n/locales";
+import { routeFor, type Language } from "@/lib/i18n/locales";
+import { fieldCopy } from "@/lib/i18n/fields";
 import { resultText, letterCount, matchReason } from "@/lib/i18n/results";
 import type { Messages } from "@/lib/i18n/messages";
 import { AdSlot } from "./AdSlot";
@@ -28,7 +29,7 @@ import {
   type Alternatives,
 } from "./SearchHelp";
 
-function matchLabel(match: WordResult["match"], t?: Messages) {
+function matchLabel(match: WordResult["match"], code: Language, t?: Messages) {
   switch (match) {
     case "clue":
       return t?.clueMatch ?? "Clue match";
@@ -36,6 +37,8 @@ function matchLabel(match: WordResult["match"], t?: Messages) {
       return t?.lettersOnly ?? "Letters only";
     case "exact":
       return t?.exact ?? "Exact anagram";
+    case "original":
+      return fieldCopy(code)?.original ?? "Original word";
     case "shorter":
       return t?.shorter ?? "Shorter word";
   }
@@ -161,7 +164,7 @@ export function WordRow({
           <span className="small">{letterCount(code, countLetters(word))}</span>
           {query && query.mode !== "finder" && (
             <span className={"tag " + (match === "letters" ? "plain" : "")}>
-              {matchLabel(match, t)}
+              {matchLabel(match, code, t)}
             </span>
           )}
         </div>
@@ -235,9 +238,15 @@ export function Results({
     if (!sort && crossword) rows.sort((a, b) => group(a) - group(b));
     return rows;
   }, [results, length, kind, sort, category, crossword]);
-  const kinds = crossword
-    ? (["clue", "letters"] as const)
-    : (["exact", "shorter"] as const);
+  const kinds: WordResult["match"][] = crossword
+    ? ["clue", "letters"]
+    : ["exact", "shorter"];
+  if (
+    query.mode === "anagram" &&
+    query.includeOriginal &&
+    results.some((w) => w.match === "original")
+  )
+    kinds.push("original");
   function changePage(n: number) {
     setPage(n);
     heading.current?.focus();
@@ -294,7 +303,7 @@ export function Results({
                     <option value="">{r.allMatches}</option>
                     {kinds.map((k) => (
                       <option key={k} value={k}>
-                        {matchLabel(k, t)}
+                        {matchLabel(k, code, t)}
                       </option>
                     ))}
                   </select>

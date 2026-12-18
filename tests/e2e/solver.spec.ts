@@ -117,6 +117,7 @@ test("paste resizes a pattern, reset, clue-only search, error and recovery", asy
   await expect(tiles).toHaveCount(6);
   await submit.click();
   await expect(page.getByText(/Enter a clue, add/)).toBeVisible();
+  await page.getByRole("button", { name: "Add a crossword clue" }).click();
   await page.getByLabel("Crossword clue").fill("Capital of France");
   await submit.click();
   await expect(results(page).first()).toHaveText("PARIS");
@@ -215,6 +216,9 @@ test("key pages fit the viewport and pass automated accessibility checks", async
     "/word/colour",
     "/words-containing/tion",
     "/tools",
+    "/crossword-clues",
+    "/crossword-solver/missing-letters",
+    "/word-unscrambler",
     "/clue/very-happy",
     "/weekly-challenge",
     "/mini-crossword",

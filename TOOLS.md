@@ -1,6 +1,15 @@
-# Specialist word tools
+# Word tools
 
-The six tools in [ExtraTools.tsx](components/ExtraTools.tsx) use the checked-in [Quick Crossword Solver dictionary](DICTIONARY.md). No API key, additional package or data download is needed to build the site. The abbreviation list is local. The other searches run in a [browser worker](lib/extra.worker.ts) with [shared matching functions](lib/extraSearch.ts). It requests static dictionary files by length and caches them for the life of the worker. A failed request can be retried. Search text stays in the browser.
+The [directory](components/Directory.tsx) lists three main solvers, five specialist tools, three games and a reference section. [Solver.tsx](components/Solver.tsx) handles the main tools and their search pages. Keep the following entry points when updating navigation.
+
+- `/crossword-solver/missing-letters` puts crossing letters first, with the clue field available on demand.
+- `/word-unscrambler` starts the anagram solver with **Include original word** selected. Each anagram search saves this option with its recent search when history is enabled.
+- `/crossword-clues` filters the guide titles. **Search all clues** passes the input directly to the crossword solver in this tab, keeping the clue out of the URL.
+- `/word` lists word collections. Each collection opens a prefilled Word Finder alongside a selection of results.
+
+## Specialist tools and abbreviation lookup
+
+The five solvers and abbreviation lookup in [ExtraTools.tsx](components/ExtraTools.tsx) use the checked-in [Quick Crossword Solver dictionary](DICTIONARY.md). No API key, additional package or data download is needed to build the site. The abbreviation list is local. The other searches run in a [browser worker](lib/extra.worker.ts) with [shared matching functions](lib/extraSearch.ts). It requests static dictionary files by length and caches them for the life of the worker. A failed request can be retried. Search text stays in the browser.
 
 ## Using and extending the tools
 

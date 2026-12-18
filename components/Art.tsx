@@ -175,7 +175,278 @@ export function DailyArt() {
   );
 }
 
-export function ToolArt({ type }: { type: "anagram" | "finder" | "guide" }) {
+export type Illustration =
+  | "crossword"
+  | "anagram"
+  | "finder"
+  | "guide"
+  | "cryptic"
+  | "synonyms"
+  | "codeword"
+  | "wheel"
+  | "rhymes"
+  | "daily"
+  | "mini"
+  | "weekly"
+  | "abbreviations"
+  | "index";
+
+function Letter({
+  x,
+  y,
+  text,
+  size = 20,
+  light = false,
+}: {
+  x: number;
+  y: number;
+  text: string;
+  size?: number;
+  light?: boolean;
+}) {
+  return (
+    <text
+      x={x}
+      y={y}
+      textAnchor="middle"
+      fontSize={size}
+      fontWeight="750"
+      fontFamily="var(--serif)"
+      fill={light ? "#fff" : "#302052"}
+      stroke="none"
+    >
+      {text}
+    </text>
+  );
+}
+
+function Drawing({ type }: { type: Illustration }) {
+  switch (type) {
+    case "cryptic":
+      return (
+        <>
+          <g transform="rotate(10 50 48)">
+            <path
+              d="M37 62C37 52 24 49 24 32a26 26 0 0 1 52 0c0 17-13 20-13 30Z"
+              fill="#ffd455"
+            />
+            <path d="M31 29q2-11 14-16" stroke="#fff7ce" strokeWidth="4" />
+            <path d="M44 77q6 12 12 0" fill="#774dcb" />
+            {[60, 68].map((y) => (
+              <rect
+                key={y}
+                x="36"
+                y={y}
+                width="28"
+                height="9"
+                rx="4"
+                fill={y === 60 ? "#e2d5ff" : "#b696f5"}
+              />
+            ))}
+            <Letter x={51} y={51} size={45} text="?" />
+          </g>
+          <path
+            d="m9 21 6 3m-7 16 7-2m70 10 7 2"
+            stroke="#8255d8"
+            strokeWidth="3.5"
+          />
+          <Spark x={88} y={18} size={0.85} />
+        </>
+      );
+    case "synonyms":
+      return (
+        <>
+          <g transform="rotate(-6 35 28)">
+            <path
+              d="M17 8h44q10 0 10 10v20q0 10-10 10H35L21 60l2-12h-6Q6 48 6 37V19Q6 8 17 8Z"
+              fill="#8055d3"
+            />
+            <Letter x={38} y={35} text="BIG" size={21} light />
+          </g>
+          <g transform="rotate(5 60 59)">
+            <path
+              d="M34 41h49q11 0 11 11v13q0 10-11 10h-5l1 11-14-11H34q-10 0-10-10V51q0-10 10-10Z"
+              fill="#ffd45a"
+            />
+            <Letter x={59} y={64} text="HUGE" size={17} />
+          </g>
+          <Spark x={85} y={20} size={0.92} />
+          <Spark x={10} y={74} size={0.61} colour="#8659df" />
+        </>
+      );
+    case "codeword":
+      return (
+        <>
+          <g transform="translate(10 9) rotate(-8 34 34)">
+            <rect x="2" y="4" width="68" height="68" rx="6" fill="#8558d5" />
+            <rect width="68" height="68" rx="6" fill="#fffefa" />
+            <path d="M34 0v68M0 34h68" />
+            <Letter x={17} y={24} text="1" />
+            <Letter x={51} y={24} text="2" />
+            <Letter x={17} y={59} text="A" size={22} />
+            <Letter x={51} y={59} text="?" size={22} />
+          </g>
+          <g transform="translate(80 45) rotate(42)">
+            <path
+              fill="#ffd455"
+              fillRule="evenodd"
+              d="M-5 13a15 15 0 1 1 10 0v40H-8v-8h4v-6h-5v-9h4ZM-5-2a5 5 0 1 0 10 0a5 5 0 1 0-10 0Z"
+            />
+            <path stroke="#ffef9f" d="M1 17v31" />
+          </g>
+        </>
+      );
+    case "wheel":
+      return (
+        <>
+          <circle cx="50" cy="45" r="32" fill="#9168df" />
+          {["P", "A", "I", "N", "T", "E", "R"].map((letter, i) => {
+            const angle = ((i - 1) * Math.PI) / 3;
+            const x = i ? 50 + 28 * Math.cos(angle) : 50,
+              y = i ? 45 + 28 * Math.sin(angle) : 45;
+            return (
+              <g key={letter}>
+                <circle
+                  cx={x}
+                  cy={y}
+                  r="13.4"
+                  fill={i === 0 ? "#ffd451" : i % 2 ? "#fffefa" : "#e9ddff"}
+                />
+                <Letter x={x} y={y + 6} text={letter} size={17} />
+              </g>
+            );
+          })}
+          <Spark x={88} y={12} size={0.68} />
+          <Spark x={11} y={75} size={0.72} colour="#8659df" />
+        </>
+      );
+    case "rhymes":
+      return (
+        <>
+          <g transform="rotate(4 50 45)">
+            <path d="M31 62V22L78 6v47h-7V25L38 37v25Z" fill="#885ce0" />
+            <path d="M37 29 72 17" stroke="#b499ff" strokeWidth="3" />
+            <ellipse
+              cx="25"
+              cy="67"
+              rx="15"
+              ry="10.5"
+              transform="rotate(-23 25 67)"
+              fill="#ffcf48"
+            />
+            <ellipse
+              cx="65"
+              cy="55"
+              rx="15"
+              ry="10.5"
+              transform="rotate(-23 65 55)"
+              fill="#ffcf48"
+            />
+          </g>
+          <path
+            d="M19 45q-7-7 0-14M12 51q-13-12 0-26m74 19q8 7 0 16m5-22q13 13 0 28"
+            stroke="#8960dd"
+            strokeWidth="2.8"
+          />
+          <Spark x={49} y={10} size={0.7} />
+          <Spark x={51} y={79} size={0.62} colour="#8659df" />
+        </>
+      );
+    case "daily":
+      return (
+        <>
+          <g transform="rotate(-7 50 45)">
+            <rect x="14" y="18" width="71" height="63" rx="7" fill="#a78aea" />
+            <rect x="12" y="14" width="71" height="63" rx="7" fill="#fffefa" />
+            <path d="M12 34V21q0-7 7-7h57q7 0 7 7v13z" fill="#8157d5" />
+            {[27, 68].map((x) => (
+              <rect
+                key={x}
+                x={x}
+                y="7"
+                width="8"
+                height="16"
+                rx="4"
+                fill="#ffd455"
+              />
+            ))}
+            <path
+              stroke="#dfd4f6"
+              strokeWidth="5"
+              d="M25 47h8m-8 13h8m10-13h8m-8 13h8m10-13h8"
+            />
+          </g>
+          <circle cx="73" cy="64" r="19" fill="#ffd455" />
+          <path d="m64 64 6 6 12-13" strokeWidth="4" />
+        </>
+      );
+    case "mini":
+      return (
+        <>
+          <g transform="translate(13 7) rotate(7 37 37) scale(.9)">
+            <Grid />
+            <path
+              fill="#ffda62"
+              strokeWidth="1.5"
+              d="M16 32h48v16H16zM32 32v16m16-16v16"
+            />
+            {["C", "A", "T"].map((l, i) => (
+              <Letter key={l} x={24 + i * 16} y={45} size={13} text={l} />
+            ))}
+          </g>
+          <Spark x={92} y={10} size={0.67} />
+          <Spark x={8} y={70} size={0.6} colour="#8558d5" />
+        </>
+      );
+    case "weekly":
+      return (
+        <>
+          <path d="M30 19H9q0 29 26 29m35-29h21q0 29-26 29" strokeWidth="8" />
+          <path
+            d="M30 19H9q0 29 26 29m35-29h21q0 29-26 29"
+            stroke="#ffc732"
+            strokeWidth="4"
+          />
+          <path d="M43 51h14v10q0 6 11 9H32q11-3 11-9Z" fill="#e9a528" />
+          <path d="M25 11h50q-2 45-25 45T25 11Z" fill="#ffd458" />
+          <path d="M32 17q1 15 5 20" stroke="#fff1a4" strokeWidth="4" />
+          <path
+            d="m50 20 4 8 9 1-6 6 1 9-8-4-8 4 1-9-6-6 9-1Z"
+            fill="#8755d2"
+          />
+          <rect x="23" y="7" width="54" height="8" rx="4" fill="#ffe68f" />
+          <rect x="27" y="69" width="46" height="13" rx="4" fill="#8255d8" />
+          <path d="M43 75h14" stroke="#ffe68f" strokeWidth="4" />
+          <Spark x={16} y={61} size={0.7} colour="#8255d8" />
+          <Spark x={85} y={56} size={0.8} />
+        </>
+      );
+    case "abbreviations":
+    case "index":
+      return (
+        <>
+          <g transform="rotate(-8 50 45)">
+            <rect x="14" y="13" width="67" height="65" rx="6" fill="#8157d5" />
+            <rect x="20" y="8" width="67" height="65" rx="6" fill="#fffefa" />
+            <path d="M20 25H87V14q0-6-6-6H26q-6 0-6 6Z" fill="#ffd458" />
+            <Letter
+              x={53}
+              y={56}
+              size={28}
+              text={type === "index" ? "A–Z" : "Dr"}
+            />
+          </g>
+          <Spark x={9} y={21} size={0.62} colour="#8055d3" />
+          <Spark x={89} y={73} size={0.8} />
+        </>
+      );
+    default:
+      return null;
+  }
+}
+
+export function ToolArt({ type }: { type: Illustration }) {
+  if (type === "crossword") return <DailyArt />;
   return (
     <svg
       width="92"
@@ -258,7 +529,7 @@ export function ToolArt({ type }: { type: "anagram" | "finder" | "guide" }) {
           <Spark x={87} y={13} size={0.9} />
           <Spark x={17} y={80} size={0.6} colour="#8259cf" />
         </>
-      ) : (
+      ) : type === "guide" ? (
         <>
           <g transform="translate(6 19) rotate(-7 43 30)">
             <path d="M2 8h83v54H2z" fill="#7953d1" />
@@ -275,6 +546,8 @@ export function ToolArt({ type }: { type: "anagram" | "finder" | "guide" }) {
           <Spark x={14} y={10} size={0.68} colour="#875edb" />
           <Spark x={88} y={73} size={0.97} />
         </>
+      ) : (
+        <Drawing type={type} />
       )}
     </svg>
   );

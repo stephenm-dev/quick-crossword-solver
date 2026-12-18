@@ -103,7 +103,7 @@ export function LocalPage({ code, tool }: Props) {
                 href={routeFor(code, other)}
                 prefetch={false}
               >
-                <ToolArt type={other === "crossword" ? "guide" : other} />
+                <ToolArt type={other} />
                 <div>
                   <h3>{t[other]}</h3>
                   <p>{t[`${other}Intro`]}</p>

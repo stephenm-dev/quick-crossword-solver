@@ -1,0 +1,215 @@
+.tool-directory section + section {
+  margin-top: 40px;
+}
+.tool-directory h2 {
+  font-size: clamp(24px, 2.5vw, 30px);
+  margin-bottom: 18px;
+}
+.directory-grid,
+.directory-reference {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.directory-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px;
+  position: relative;
+  min-height: 146px;
+  border-radius: 17px;
+}
+.directory-card:hover,
+.directory-card:focus-visible {
+  border-color: var(--purple);
+  box-shadow: 0 6px 16px #4a217414;
+  transform: translateY(-2px);
+}
+.directory-card > svg:first-child {
+  width: clamp(64px, 7.4vw, 93px);
+  height: auto;
+}
+.directory-card > svg:last-child {
+  color: var(--purple);
+  position: absolute;
+  right: 14px;
+  top: 15px;
+}
+.directory-card h3 {
+  font-size: clamp(20px, 1.85vw, 24px);
+  line-height: 1.18;
+}
+.directory-card p {
+  margin-top: 7px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+html[data-large="true"] .directory-card p {
+  font-size: 1.05rem;
+}
+.directory-card > div,
+.illustrated-heading > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.directory-grid.specialist {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.specialist .directory-card {
+  flex-direction: column;
+  text-align: center;
+  padding: 18px 14px 22px;
+  gap: 12px;
+}
+.specialist .directory-card > svg:first-child {
+  width: 76px;
+}
+.specialist h3 {
+  font-size: clamp(19px, 1.71vw, 21px);
+  text-wrap: balance;
+}
+.specialist p {
+  text-wrap: pretty;
+}
+.directory-reference {
+  gap: 0 28px;
+}
+.directory-reference a,
+.clue-directory a {
+  display: flex;
+  align-items: center;
+  min-height: 54px;
+  padding: 10px 0;
+  gap: 12px;
+  color: var(--purple);
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+.directory-reference a:hover,
+.clue-directory a:hover {
+  text-decoration: underline;
+}
+.intro.illustrated-heading {
+  justify-content: flex-start;
+  gap: 18px;
+}
+.intro.illustrated-heading h1 {
+  max-width: none;
+}
+.illustrated-heading > svg {
+  width: clamp(62px, 7vw, 88px);
+  height: auto;
+}
+.illustrated-heading > .spelling {
+  margin-inline-start: auto;
+}
+.clue-directory-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 16px;
+}
+.clue-directory-search > .primary {
+  min-height: 52px;
+  padding-inline: 22px;
+}
+.clue-directory {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 36px;
+}
+.clue-directory a {
+  justify-content: space-between;
+}
+.pattern-first > .field {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.pattern-first .stepper {
+  width: min(100%, 174px);
+}
+@media (min-width: 801px) and (max-width: 1080px) {
+  .directory-grid {
+    gap: 12px;
+  }
+  .directory-card {
+    gap: 12px;
+    padding: 23px 14px 17px;
+  }
+  .directory-grid.specialist {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .specialist .directory-card {
+    grid-column: span 2;
+  }
+  .specialist .directory-card:nth-last-child(-n + 2) {
+    grid-column: span 3;
+  }
+}
+@media (max-width: 800px) {
+  .directory-grid,
+  .directory-grid.specialist,
+  .directory-reference {
+    grid-template-columns: 1fr;
+  }
+  .directory-grid,
+  .directory-grid.specialist {
+    gap: 12px;
+  }
+  .directory-card,
+  .specialist .directory-card {
+    flex-direction: row;
+    min-height: 108px;
+    gap: 14px;
+    text-align: start;
+    padding: 16px;
+  }
+  .directory-card > svg:first-child,
+  .specialist .directory-card > svg:first-child {
+    width: clamp(54px, 16vw, 72px);
+  }
+  .directory-card > svg:last-child {
+    position: static;
+    margin-left: auto;
+  }
+  .directory-card h3 {
+    font-size: 21px;
+    text-wrap: initial;
+  }
+  .directory-card p {
+    margin-top: 4px;
+  }
+  .tool-directory section + section {
+    margin-top: 30px;
+  }
+  .intro.illustrated-heading {
+    gap: 12px;
+    align-items: start;
+  }
+  .illustrated-heading > svg {
+    width: 54px;
+  }
+}
+@media (max-width: 570px) {
+  .clue-directory,
+  .clue-directory-search {
+    grid-template-columns: 1fr;
+  }
+  .intro.illustrated-heading {
+    display: block;
+  }
+  .illustrated-heading > svg {
+    width: 46px;
+    float: right;
+    margin-left: 8px;
+  }
+}
+@media (max-width: 380px) {
+  .directory-card > svg:last-child {
+    display: none;
+  }
+}

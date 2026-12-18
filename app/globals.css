@@ -1402,28 +1402,6 @@ summary::-webkit-details-marker {
   gap: 8px;
   flex-wrap: wrap;
 }
-.compact-tool {
-  align-items: flex-start;
-  gap: 12px;
-}
-.compact-tool > span {
-  padding: 11px;
-  display: grid;
-  place-items: center;
-  border-radius: 13px;
-  background: var(--lavender);
-  color: var(--purple);
-}
-.compact-tool > svg:last-child {
-  margin-top: 9px;
-}
-.compact-tool h3 {
-  font-size: 21px;
-  line-height: 1.23;
-}
-.compact-tool p {
-  line-height: 1.55;
-}
 .clue-matches {
   container-type: inline-size;
 }
@@ -1459,9 +1437,6 @@ summary::-webkit-details-marker {
   }
   .section-heading h2 {
     font-size: 24px;
-  }
-  .compact-tool h3 {
-    font-size: 20px;
   }
 }
 .settings-button {

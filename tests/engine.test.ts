@@ -284,13 +284,27 @@ test("only possible lengths are loaded, overlapping requests share work and fail
   assert.deepEqual(requested, [6, 6, 2, 3, 4]);
 });
 
-test("anagram crossing letters are fixed and word unscrambler can retain the original arrangement", async () => {
+test("anagram crossing letters are fixed and the optional original is distinct from exact anagrams", async () => {
   const query: SearchQuery = { mode: "anagram", letters: "LISTEN" };
   assert.deepEqual(words(await search({ ...query, pattern: "SI????" })), [
     "SILENT",
   ]);
-  assert.ok(
-    words(await search({ ...query, includeOriginal: true })).includes("LISTEN"),
+  const included = await search({
+    ...query,
+    letters: "lis ten",
+    includeOriginal: true,
+  });
+  assert.deepEqual(words(included.filter((w) => w.match === "original")), [
+    "LISTEN",
+  ]);
+  assert.deepEqual(
+    included.filter((w) => w.match !== "original"),
+    await search(query),
+  );
+  assert.equal(included.find((w) => w.word === "SILENT")?.match, "exact");
+  assert.deepEqual(
+    await search({ ...query, pattern: "SI????", includeOriginal: true }),
+    await search({ ...query, pattern: "SI????" }),
   );
   assert.ok(!words(await search(query)).includes("LISTEN"));
   assert.deepEqual(

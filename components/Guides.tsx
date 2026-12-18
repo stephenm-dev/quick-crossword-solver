@@ -1,11 +1,13 @@
 import { brand } from "@/lib/brand";
 import clueStats from "@/data/generated/clue-stats.json";
 import Link from "next/link";
-import { coreLinks, lists } from "@/lib/seo";
-import { wordLists, featuredWords, type ToolKey } from "@/lib/catalogue";
+import { tools, wordLists, featuredWords, type ToolKey } from "@/lib/catalogue";
 import { getWords, readPhrases } from "@/lib/dictionary";
 import { puzzles } from "@/lib/puzzles";
-import { ToolArt } from "./Art";
+
+function toolLink(slug: ToolKey) {
+  return ["/" + slug, tools[slug].title];
+}
 
 export function LinkList({ links }: { links: string[][] }) {
   return (
@@ -30,12 +32,6 @@ export function Browse() {
             (i) => i.query.length && !i.query.startsWith && !i.query.endsWith,
           )
           .map((i) => ["/" + i.slug, i.query.length + " letters"])}
-      />
-      <h3>By first letter</h3>
-      <LinkList
-        links={wordLists
-          .filter((i) => i.query.startsWith && !i.query.length)
-          .map((i) => ["/" + i.slug, i.query.startsWith!])}
       />
       <h3>Endings and letter groups</h3>
       <LinkList
@@ -98,8 +94,8 @@ export function HowTo() {
       </p>
       <LinkList
         links={[
-          coreLinks[0],
-          coreLinks[1],
+          toolLink("crossword-solver"),
+          toolLink("crossword-solver/missing-letters"),
           ["/crossword-tips", "Tips for trickier clues"],
         ]}
       />
@@ -153,8 +149,8 @@ export function Tips() {
       <LinkList
         links={[
           ["/how-to-solve-crosswords", "Crossword basics"],
-          coreLinks[2],
-          coreLinks[4],
+          toolLink("anagram-solver"),
+          ["/cryptic-crossword-helper", "Cryptic Crossword Helper"],
         ]}
       />
     </>
@@ -207,7 +203,7 @@ export function Sources() {
       </p>
       <h2>Clues and ranking</h2>
       <p>
-        Our <Link href="/crossword-clues">clue index</Link> includes{" "}
+        The <Link href="/crossword-solver">crossword solver</Link> searches{" "}
         {clueStats.projectClues.toLocaleString("en-GB")} distinct clues from
         this project, including our {puzzles.length.toLocaleString("en-GB")}{" "}
         daily puzzles. We also match{" "}
@@ -232,82 +228,112 @@ export function ToolGuide({ slug }: { slug: ToolKey }) {
   if (slug === "word-unscrambler")
     return (
       <section className="reading">
-        <h2>Find words that use a blank</h2>
+        <h2>Where can a blank tile go?</h2>
         <p>
-          Enter ST?NE and choose five letters. The blank can stand for O in
-          STONE or I in STEIN. To use a specific letter in the third square,
-          select Add crossing letters.
+          Enter <strong>ST?NE</strong> and choose five letters. The blank can
+          move to any position. It can supply the O in{" "}
+          <Link href="/word/stone">STONE</Link> or the P in SPENT.
+        </p>
+        <p>
+          To fix letters in place, choose <strong>Add crossing letters</strong>.
+          Put S in the first square, O in the third and E in the last. The
+          pattern <strong>S?O?E</strong> leaves just STONE from those tiles.
         </p>
         <LinkList
           links={[
+            toolLink("anagram-solver"),
+            toolLink("word-finder"),
             ["/word-wheel-solver", "Word Wheel Solver"],
-            ["/word-finder", "Word Finder"],
-            ["/anagram-solver", "Anagram Solver"],
           ]}
         />
       </section>
     );
-  if (slug === "word-finder") return <Browse />;
-  const anagram = slug === "anagram-solver";
-  const missing = slug === "crossword-solver/missing-letters";
+  if (slug === "word-finder")
+    return (
+      <section className="reading">
+        <h2>Start with a word list</h2>
+        <LinkList
+          links={[
+            ["/word", "Browse word lists"],
+            ["/5-letter-words", "5-letter words"],
+            ["/words-ending-in/ing", "Words ending in ING"],
+            ["/words-with-double-letters", "Words with double letters"],
+          ]}
+        />
+      </section>
+    );
+  if (slug === "anagram-solver")
+    return (
+      <section className="reading">
+        <h2>From LISTEN to SILENT</h2>
+        <p>
+          Try LISTEN above. All six letters appear once in{" "}
+          <Link href="/word/silent">SILENT</Link>. If your clue mentions festive
+          decorations, the same letters also make TINSEL. Use the length filter
+          to see shorter options such as LENT or TILE.
+        </p>
+        <p>
+          For a cryptic crossword, check whether a word like “mixed” or “broken”
+          is telling you to rearrange neighbouring letters.
+        </p>
+        <LinkList
+          links={[
+            toolLink("word-unscrambler"),
+            toolLink("word-finder"),
+            ["/cryptic-crossword-helper", "Cryptic Crossword Helper"],
+          ]}
+        />
+      </section>
+    );
+  if (slug === "crossword-solver/missing-letters")
+    return (
+      <section className="reading">
+        <h2>Which crossing should you check next?</h2>
+        <p>
+          Paste <strong>A??LE</strong> into a tile. ANGLE, APPLE and AMPLE all
+          fit. Put P in the third square for <strong>A?PLE</strong>, leaving
+          just APPLE and AMPLE.
+        </p>
+        <p>
+          Check the second square next. P gives you{" "}
+          <Link href="/word/apple">APPLE</Link> and M gives you AMPLE. You can
+          also add the clue “Orchard fruit” to bring APPLE to the top.
+        </p>
+        <LinkList
+          links={[
+            toolLink("crossword-solver"),
+            toolLink("word-finder"),
+            ["/5-letter-words", "5-letter words"],
+          ]}
+        />
+      </section>
+    );
   return (
-    <div className="reading">
-      <ToolArt type={anagram ? "anagram" : missing ? "finder" : "guide"} />
-      {anagram ? (
-        <>
-          <h2>From LISTEN to SILENT</h2>
-          <p>
-            Try LISTEN above. All six letters appear once in{" "}
-            <Link href="/word/silent">SILENT</Link>. If your clue mentions
-            festive decorations, the same letters also make TINSEL. Use the
-            length filter to see shorter options such as LENT or TILE.
-          </p>
-          <p>
-            For a cryptic crossword, check whether a word like “mixed” or
-            “broken” is telling you to rearrange neighbouring letters.
-          </p>
-        </>
-      ) : missing ? (
-        <>
-          <h2>Work from the letters you trust</h2>
-          <p>
-            For a five-letter fruit ending in LE, set the length to five. Add L
-            and E to the final two tiles. If the first letter is A, the pattern
-            A??LE fits <Link href="/word/apple">APPLE</Link>. Type “Orchard
-            fruit” as a clue to rank it above other possibilities.
-          </p>
-          <p>
-            Use the arrow keys to move back and forth. Backspace clears the
-            current position, or the previous one if the current tile is empty.
-          </p>
-        </>
-      ) : (
-        <>
-          <h2>How to use the crossword clue solver</h2>
-          <p>
-            Take “Very happy (6)”. Paste the clue and its number to set six
-            tiles. If you have E from an answer crossing the first square, add
-            it to the first tile. A second E in the fifth position gives E???E?.
-            ELATED fits both the meaning and the grid.
-          </p>
-          <p>
-            Paste “Frozen dessert (3,5)” to split the tiles into two groups. The
-            space in ICE CREAM sits between the groups. Select Hints only to
-            uncover just one letter at a time.
-          </p>
-          <p>
-            For a UK crossword, check spelling before you change a crossing
-            answer. <Link href="/word/theatre">THEATRE</Link> and THEATER share
-            five opening letters, but the last two are reversed.
-          </p>
-        </>
-      )}
+    <section className="reading">
+      <h2>How to use the crossword clue solver</h2>
+      <p>
+        Take “Very happy (6)”. Paste the clue and its number to set six tiles.
+        If you have E from an answer crossing the first square, add it to the
+        first tile. A second E in the fifth position gives E???E?. ELATED fits
+        both the meaning and the grid.
+      </p>
+      <p>
+        Paste “Frozen dessert (3,5)” to split the tiles into two groups. The
+        space in ICE CREAM sits between the groups. Select Hints only to uncover
+        just one letter at a time.
+      </p>
+      <p>
+        For a UK crossword, check spelling before you change a crossing answer.{" "}
+        <Link href="/word/theatre">THEATRE</Link> and THEATER share five opening
+        letters, but the last two are reversed.
+      </p>
       <LinkList
         links={[
-          ...coreLinks.slice(0, 4).filter(([path]) => path !== "/" + slug),
-          ...lists.slice(0, 3),
+          toolLink("crossword-solver/missing-letters"),
+          ["/crossword-clues", "Crossword Clue Index"],
+          ["/how-to-solve-crosswords", "How to solve crosswords"],
         ]}
       />
-    </div>
+    </section>
   );
 }
