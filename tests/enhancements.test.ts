@@ -7,7 +7,7 @@ import {
   withClue,
 } from "../lib/solve-help";
 import { stageAnagram, takeAnagram } from "../lib/handoff";
-import { cluePages } from "../lib/directory";
+import { cluePages, relatedClueGuides } from "../lib/directory";
 import clues from "../data/generated/editorial.json";
 
 test("a pasted enumeration resizes empty tiles and protects existing letters", () => {
@@ -54,4 +54,18 @@ test("every published clue guide has independently searchable answers", () => {
       ),
       title,
     );
+});
+
+test("related guides lead to different clues on the same topic", () => {
+  for (const [title, expected] of [
+    ["Fruit", "Stone fruit"],
+    ["Colour", "Primary colour"],
+    ["English city", "Scottish city"],
+    ["British river", "River"],
+  ]) {
+    const related = relatedClueGuides(title).map((page) => page.title);
+    assert.ok(related.includes(expected), title);
+    assert.ok(!related.includes(title));
+    assert.equal(new Set(related).size, related.length);
+  }
 });

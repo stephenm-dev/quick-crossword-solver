@@ -8,6 +8,7 @@ import {
   getWords,
 } from "@/lib/dictionary";
 import { wordLists, featuredWords } from "@/lib/catalogue";
+import { cluePages } from "@/lib/directory";
 import { absolute, lists } from "@/lib/seo";
 import { Breadcrumbs, Faq, Schema } from "./Content";
 import { LinkList } from "./Guides";
@@ -205,6 +206,16 @@ export function ListPage({ list }: { list: List }) {
   );
 }
 
+const solvingTips: Record<string, string> = {
+  BLUE: "A clue like “Sad colour” gives two ways to get BLUE. It describes both a low mood and the colour of a clear sky.",
+  GREY: "Check the third letter. British crosswords usually use GREY, while the American spelling GRAY fits the same four squares.",
+  MELON:
+    "Rearrange LEMON to make MELON. Both are fruits, so look for a word like “mixed” and check whether the first letter is M or L.",
+  OXFORD:
+    "The clue “University city” also fits CAMBRIDGE. OXFORD takes six squares and CAMBRIDGE takes nine. A crossing X confirms the shorter answer.",
+  PEAR: "Try “Fruit from a couple, we hear” (4). A couple is a PAIR. The words “we hear” tell you to say it aloud to get PEAR.",
+};
+
 export function WordPage({ word }: { word: string }) {
   const definition = getDefinition(word);
   const clues = getClues(word);
@@ -242,12 +253,28 @@ export function WordPage({ word }: { word: string }) {
         </p>
         <p className="my-5 text-xl">{definition}</p>
         <h2>Crossword clues for {word}</h2>
+        {solvingTips[word] && <p className="mb-4">{solvingTips[word]}</p>}
         <ul>
-          {clues.slice(0, 6).map((clue) => (
-            <li key={clue}>
-              {clue} ({word.length})
-            </li>
-          ))}
+          {clues.slice(0, 6).map((clue) => {
+            const guide = cluePages.find(
+              (page) => page.title.toLowerCase() === clue.toLowerCase(),
+            );
+            return (
+              <li key={clue}>
+                {guide ? (
+                  <Link
+                    href={"/" + guide.slug}
+                    className="underline text-[var(--purple)] underline-offset-2"
+                  >
+                    {clue}
+                  </Link>
+                ) : (
+                  clue
+                )}{" "}
+                ({word.length})
+              </li>
+            );
+          })}
         </ul>
         {!!related.length && (
           <>

@@ -141,6 +141,21 @@ export const clueGuides = [
 
 const additionalGuides = [
   [
+    "english-city",
+    "English city",
+    "DURHAM, EXETER, LONDON and OXFORD all fit six squares. An X in the second square leaves EXETER or OXFORD. Check the last letter for R or D. A mention of the river Wear points to DURHAM.",
+  ],
+  [
+    "fruit",
+    "Fruit",
+    "A four-letter fruit beginning with P could be PEAR or PLUM. Check the second square for E or L. If the clue has two meanings, try DATE for a calendar entry or KIWI for a flightless bird.",
+  ],
+  [
+    "colour",
+    "Colour",
+    "With three squares, HUE means any colour and RED names a particular one. For six squares, look for a second clue. A flower suggests VIOLET, a lemon suggests YELLOW and a royal shade suggests PURPLE.",
+  ],
+  [
     "frozen-dessert",
     "Frozen dessert",
     "A split of (3,5) points to ICE CREAM. With six squares, try SORBET, which is usually made with fruit and sugar.",
@@ -224,3 +239,35 @@ export const cluePages: { slug: string; title: string; tip: string }[] = [
     tip: "For three-letter answers, the first crossing can be decisive. TAY and WYE both contain Y but in different positions. For six letters, try checking the final two squares of THAMES, MERSEY and SEVERN.",
   },
 ];
+
+// A guide can belong to more than one topic, such as flowers and colours.
+const topics = [
+  ["River", "British river", "Large body of water"],
+  [
+    "English city",
+    "Scottish city",
+    "English county",
+    "London landmark",
+    "British river",
+  ],
+  ["Capital of France", "London landmark", "English city", "Compass point"],
+  ["Fruit", "Stone fruit", "Frozen dessert"],
+  ["Colour", "Primary colour", "Shade or hue", "Shade", "Flower"],
+  ["Flower", "Tree", "Garden bird", "Bird of prey"],
+  ["Very happy", "Happy", "Cheerful", "Peaceful"],
+  ["Quick", "Fast"],
+  ["Stringed instrument", "Singing voice"],
+  ["Season", "Period of time"],
+];
+
+export function relatedClueGuides(title: string) {
+  const related = new Set<string>();
+  const groups = topics.filter((group) => group.includes(title));
+  // Leave room for each topic when a clue spans two groups.
+  for (const group of groups) {
+    const neighbours = group.filter((name) => name !== title);
+    for (const name of neighbours.slice(0, groups.length > 1 ? 2 : 4))
+      related.add(name);
+  }
+  return cluePages.filter((page) => related.has(page.title));
+}

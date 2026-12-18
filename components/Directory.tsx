@@ -8,6 +8,7 @@ import {
   cluePages,
   collections,
   extraTools,
+  relatedClueGuides,
   type ExtraKey,
 } from "@/lib/directory";
 import { directoryLinks, type DirectorySlug } from "@/lib/tool-links";
@@ -24,7 +25,6 @@ import { WeeklyChallenge } from "./WeeklyChallenge";
 import { ExtraTool } from "./ExtraTools";
 
 const directory = { ...collections, ...extraTools, ...activities };
-const clueLinks = cluePages.map((c) => ["/" + c.slug, c.title]);
 const further = [
   ["/crossword-clues", "Clue index"],
   ["/crossword-solver", "Crossword Solver"],
@@ -221,8 +221,11 @@ export function DirectoryPage({ slug }: { slug: string }) {
           <h2>Try another clue</h2>
           <LinkList
             links={[
+              ...relatedClueGuides(title).map((page) => [
+                "/" + page.slug,
+                page.title,
+              ]),
               ...further,
-              ...clueLinks.filter(([url]) => url !== path).slice(0, 4),
             ]}
           />
         </section>

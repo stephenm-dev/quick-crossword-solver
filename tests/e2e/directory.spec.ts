@@ -57,6 +57,26 @@ test("the directory offers eight illustrated solvers and references without game
   await expect(page.locator(".clue-matches")).toContainText("ICE CREAM");
 });
 
+test("clue guides filter crossings and link to the relevant word and back", async ({
+  page,
+}) => {
+  await page.goto("/crossword-clue/english-city");
+  const matches = page.locator(".clue-matches");
+  await matches.getByRole("button", { name: "6 letters" }).click();
+  const tiles = matches.getByRole("textbox");
+  await tiles.nth(1).fill("X");
+  await expect(matches.locator(".match-word")).toHaveText(["EXETER", "OXFORD"]);
+  await tiles.last().fill("D");
+  await expect(matches.locator(".match-word")).toHaveText(["OXFORD"]);
+  await matches.getByRole("link", { name: "OXFORD" }).click();
+  await expect(page).toHaveURL(/\/word\/oxford$/);
+  const word = page.locator(".word-page");
+  await expect(word).toContainText("CAMBRIDGE");
+  await word.getByRole("link", { name: "English city" }).click();
+  await expect(page).toHaveURL(/\/crossword-clue\/english-city$/);
+  await expect(page.locator(".more")).toContainText("Scottish city");
+});
+
 test("standalone games have their own breadcrumbs outside Word tools", async ({
   page,
 }) => {
