@@ -268,7 +268,7 @@ test("all translated solvers render on small screens with English examples", asy
     await expect(page.locator(".daily-translation")).toBeVisible();
     await expect(page.locator(".daily-clue")).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    for (const width of [1440, 1024, 801, 390, 320]) {
+    for (const width of [1440, 1151, 1024, 801, 390, 320]) {
       await page.setViewportSize({ width, height: 820 });
       const overflow = await page.evaluate(() => {
         const b = (s: string) =>
@@ -284,7 +284,7 @@ test("all translated solvers render on small screens with English examples", asy
             : end.right - picker.left,
           Math.max(
             ...Array.from(
-              document.querySelectorAll(".topbar>.icon-button"),
+              document.querySelectorAll(".topbar .icon-button, .topbar nav a"),
               (el) =>
                 Math.max(
                   el.getBoundingClientRect().right - innerWidth,
@@ -295,7 +295,26 @@ test("all translated solvers render on small screens with English examples", asy
         );
       });
       expect(overflow, code + " width " + width).toBeLessThanOrEqual(1);
+      if (width === 1151) {
+        for (const link of await page.locator(".nav-link span").all()) {
+          const lines = await link.evaluate((label) =>
+            Math.round(
+              label.clientHeight /
+                parseFloat(getComputedStyle(label).lineHeight),
+            ),
+          );
+          expect(lines, code + " desktop label").toBe(1);
+        }
+      }
     }
+    await page.locator(".menu-icon").click();
+    const panel = page.locator("#navlinks");
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole("link", { name: t.saved })).toBeVisible();
+    expect(
+      await panel.evaluate((el) => el.scrollWidth - el.clientWidth),
+      code,
+    ).toBe(0);
   }
   expect(errors).toEqual([]);
 });

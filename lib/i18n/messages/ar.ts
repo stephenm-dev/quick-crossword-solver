@@ -6,6 +6,8 @@ export default {
   dark: "الوضع الداكن",
   light: "الوضع الفاتح",
   large: "خط كبير",
+  navCrossword: "كلمات متقاطعة",
+  navAnagram: "ترتيب الحروف",
   crossword: "حل الكلمات المتقاطعة",
   anagram: "ترتيب الحروف",
   finder: "البحث عن كلمات",

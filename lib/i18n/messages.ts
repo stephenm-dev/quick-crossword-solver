@@ -21,6 +21,8 @@ export type Messages = {
   light: string;
   large: string;
 
+  navCrossword: string;
+  navAnagram: string;
   crossword: string;
   anagram: string;
   finder: string;

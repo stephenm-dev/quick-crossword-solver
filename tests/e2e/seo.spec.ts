@@ -133,19 +133,22 @@ test("site name is consistent across the install manifest, links and homepage", 
     expect.objectContaining({ "@type": "WebSite", name: brand }),
   );
   await page.evaluate(() => document.fonts.ready);
-  for (const width of [1440, 1211, 1180, 1021, 981, 980, 540, 390, 366, 320]) {
+  for (const width of [
+    1440, 1211, 1180, 1151, 1150, 1021, 981, 980, 540, 390, 366, 320,
+  ]) {
     await page.setViewportSize({ width, height: 800 });
     const margins = await page.evaluate(() => {
       const pos = (selector: string) =>
         document.querySelector(selector)!.getBoundingClientRect();
       const menu = pos(".menu-icon");
-      const edge = menu.width ? menu.right : pos(".theme-toggle").right;
-      const firstControl = menu.width ? pos(".settings-button") : pos("nav a");
+      const language = pos(".language-button");
+      const edge = menu.width ? menu.right : language.right;
+      const firstControl = menu.width ? language : pos(".topbar nav a");
       return [
         window.innerWidth - edge,
         firstControl.left - pos("header .brand").right,
       ];
     });
-    expect(Math.min(...margins), String(width)).toBeGreaterThan(4);
+    expect(Math.min(...margins), String(width)).toBeGreaterThanOrEqual(12);
   }
 });

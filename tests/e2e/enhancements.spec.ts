@@ -117,6 +117,8 @@ test("larger type persists and the tools directory fits small screens", async ({
   page,
 }) => {
   await page.goto("/");
+  const menu = page.getByRole("button", { name: "Open menu" });
+  if (await menu.isVisible()) await menu.click();
   await page
     .getByRole("button", { name: "Display and offline settings" })
     .click();

@@ -6,6 +6,8 @@ export default {
   dark: "深色模式",
   light: "浅色模式",
   large: "大号字体",
+  navCrossword: "英文填字",
+  navAnagram: "字母重组",
   crossword: "英文填字助手",
   anagram: "字母重组",
   finder: "单词查找",

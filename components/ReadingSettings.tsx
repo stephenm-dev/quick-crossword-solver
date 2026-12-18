@@ -1,7 +1,7 @@
 "use client";
 import { brand } from "@/lib/brand";
 import { useEffect, useRef, useState } from "react";
-import { Download, X } from "lucide-react";
+import { Download, SlidersHorizontal, X } from "lucide-react";
 import { usePreference } from "@/lib/preferences";
 import { useTranslation } from "./i18n/Translation";
 
@@ -140,7 +140,8 @@ export function ReadingSettings() {
         title={label}
         onClick={() => ref.current?.showModal()}
       >
-        Aa
+        <SlidersHorizontal size={20} aria-hidden />
+        <span>{label}</span>
       </button>
       <dialog
         ref={ref}

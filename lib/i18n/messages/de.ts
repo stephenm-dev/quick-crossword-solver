@@ -6,6 +6,8 @@ export default {
   dark: "Dunkler Modus",
   light: "Heller Modus",
   large: "Große Schrift",
+  navCrossword: "Kreuzworträtsel",
+  navAnagram: "Anagramme",
   crossword: "Kreuzworträtsel-Hilfe",
   anagram: "Anagramm-Löser",
   finder: "Wortsuche",

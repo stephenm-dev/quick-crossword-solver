@@ -1,0 +1,201 @@
+.mast {
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  position: relative;
+  z-index: 3;
+}
+.topbar,
+.nav-panel,
+.topbar nav,
+.topbar nav a,
+.nav-options {
+  display: flex;
+  align-items: center;
+}
+.topbar {
+  --bar-height: 80px;
+  --link-gap: clamp(22px, 2vw, 29px);
+  min-height: var(--bar-height);
+}
+.topbar .brand {
+  min-height: 44px;
+  font-size: 24px;
+  letter-spacing: -0.04em;
+  word-spacing: 0.04em;
+}
+.topbar .brand svg {
+  width: 34px;
+  height: 34px;
+}
+.topbar .brand-name span {
+  display: inline;
+}
+.nav-panel,
+.topbar nav {
+  flex: 1;
+  align-self: stretch;
+}
+.topbar nav {
+  gap: var(--link-gap);
+  padding-inline-start: var(--link-gap);
+}
+.nav-link {
+  position: relative;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--muted);
+}
+.nav-link:first-child {
+  margin-inline-start: auto;
+}
+.nav-link:hover,
+.nav-link[aria-current] {
+  color: var(--purple);
+}
+.nav-link[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 4px;
+  background: currentColor;
+}
+.topbar .icon-button,
+.nav-saved {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  justify-content: center;
+}
+.nav-saved {
+  position: relative;
+  margin-inline-start: auto;
+}
+.nav-saved::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -10px;
+  width: 1px;
+  height: 24px;
+  background: var(--line);
+}
+.nav-saved:hover,
+.nav-saved[aria-current],
+.topbar .menu-icon[aria-expanded="true"] {
+  background: var(--lavender);
+  color: var(--purple);
+}
+.topbar .menu-icon,
+.nav-link svg,
+.nav-saved span,
+.nav-options > button span,
+.mobile-spelling {
+  display: none;
+}
+
+@media (max-width: 1150px) {
+  .topbar {
+    --bar-height: 72px;
+  }
+  .topbar .language-button {
+    margin-inline-start: auto;
+  }
+  .topbar .menu-icon {
+    display: flex;
+    order: 1;
+    margin-inline-start: 6px;
+  }
+  .nav-panel {
+    display: none;
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-end: 16px;
+    width: min(360px, 100%);
+    max-height: calc(100dvh - var(--bar-height) - 8px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px;
+    border-radius: 18px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    box-shadow: 0 14px 36px #18113721;
+  }
+  /* Keep an open settings dialog visible when rotating a tablet. */
+  .nav-panel:has(dialog[open]),
+  .nav-panel.expanded,
+  .topbar nav,
+  .nav-options,
+  .nav-link svg,
+  .nav-saved span,
+  .nav-options > button span,
+  .mobile-spelling {
+    display: block;
+  }
+  .topbar nav {
+    padding: 0;
+  }
+  .topbar nav a,
+  .nav-options > .icon-button {
+    width: 100%;
+    height: auto;
+    min-height: 48px;
+    padding: 10px 14px;
+    gap: 14px;
+    border-radius: 11px;
+    justify-content: flex-start;
+    text-align: start;
+    text-wrap: initial;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .topbar nav a:hover,
+  .topbar nav a[aria-current] {
+    background: var(--lavender);
+    color: var(--purple);
+  }
+  .nav-saved::before,
+  .nav-link[aria-current]::after {
+    display: none;
+  }
+  .nav-options {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .nav-options > .icon-button {
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .mobile-spelling {
+    margin: 10px 12px 6px;
+    width: fit-content;
+  }
+  .mobile-spelling select {
+    min-height: 44px;
+  }
+}
+@media (max-width: 540px) {
+  .topbar .brand {
+    font-size: clamp(17px, 5vw, 21px);
+    gap: 8px;
+  }
+  .topbar .brand-name span {
+    display: block;
+  }
+  .nav-panel {
+    inset-inline-end: 0;
+    width: 100%;
+    border-radius: 0 0 20px 20px;
+    border-inline: none;
+    padding-inline: 16px;
+  }
+}

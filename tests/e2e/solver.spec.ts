@@ -2,13 +2,24 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const results = (page: Page) => page.locator(".match-word");
-async function nav(page: Page, name: string) {
+async function openMenu(page: Page) {
   const menu = page.getByRole("button", { name: "Open menu" });
   if (await menu.isVisible()) await menu.click();
+}
+async function nav(page: Page, name: string) {
+  await openMenu(page);
   await page
     .getByRole("navigation", { name: "Main" })
     .getByRole("link", { name, exact: true })
     .click();
+}
+
+async function changeTheme(page: Page, mode: "dark" | "light") {
+  await openMenu(page);
+  await page.getByRole("button", { name: `Switch to ${mode} mode` }).click();
+  const close = page.getByRole("button", { name: "Close menu" });
+  if (await close.isVisible()) await close.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", mode);
 }
 
 test("only the focused letter tile hides its question mark", async ({
@@ -190,9 +201,8 @@ test("failed search can be retried and the dictionary only fetches the selected 
 
 test("preferences persist and apply to clue ranking", async ({ page }) => {
   await page.goto("/");
+  await openMenu(page);
   await page.getByRole("button", { name: "Switch to dark mode" }).click();
-  const menu = page.getByRole("button", { name: "Open menu" });
-  if (await menu.isVisible()) await menu.click();
   await page
     .locator('select[aria-label="English spelling"]:visible')
     .first()
@@ -239,11 +249,11 @@ test("key pages fit the viewport and pass automated accessibility checks", async
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
         .analyze();
       expect.soft(initialScan.violations.map((v) => v.id)).toEqual([]);
-      await page.getByRole("button", { name: /Switch to dark/ }).click();
+      await changeTheme(page, "dark");
       await page.getByRole("button", { name: /Shade or hue/ }).click();
       await expect(results(page).first()).toHaveText("COLOUR");
     } else if (url === "/daily-crossword") {
-      await page.getByRole("button", { name: /Switch to light/ }).click();
+      await changeTheme(page, "light");
     }
     const report = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

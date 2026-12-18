@@ -6,6 +6,8 @@ export default {
   dark: "Тёмная тема",
   light: "Светлая тема",
   large: "Крупный текст",
+  navCrossword: "Кроссворды",
+  navAnagram: "Анаграммы",
   crossword: "Помощь с кроссвордами",
   anagram: "Решение анаграмм",
   finder: "Поиск слов",
