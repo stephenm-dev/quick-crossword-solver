@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ChevronRight, Plus } from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
 import type { SearchQuery } from "@/lib/engine";
 import { absolute } from "@/lib/seo";
 import { DailyPuzzle } from "./DailyPuzzle";
@@ -28,31 +28,17 @@ export function Breadcrumbs({
 }) {
   const all = [["/", "Home"], ...items];
   return (
-    <>
-      <nav className="crumbs" aria-label="Breadcrumb">
-        {all.map(([path, title], index) => (
-          <span key={path}>
-            {index > 0 && <ChevronRight size={14} />}
-            {index === all.length - 1 ? (
-              <span aria-current="page">{title}</span>
-            ) : (
-              <Link href={path}>{title}</Link>
-            )}
-          </span>
-        ))}
-      </nav>
-      <Schema
-        value={{
-          "@type": "BreadcrumbList",
-          itemListElement: all.map(([path, name], i) => ({
-            "@type": "ListItem",
-            position: i + 1,
-            name,
-            item: absolute(path),
-          })),
-        }}
-      />
-    </>
+    <Schema
+      value={{
+        "@type": "BreadcrumbList",
+        itemListElement: all.map(([path, name], i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          name,
+          item: absolute(path),
+        })),
+      }}
+    />
   );
 }
 

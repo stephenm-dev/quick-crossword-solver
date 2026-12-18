@@ -217,12 +217,6 @@ function PuzzleForm({
           <p className="daily-feedback" role="status">
             {feedback}
           </p>
-          {compact && (
-            <Link className="daily-mini-link" href={archive}>
-              {d ? d.archive + " (EN)" : "Play previous puzzles"}{" "}
-              <ChevronRight aria-hidden size={16} />
-            </Link>
-          )}
         </>
       ) : (
         <>

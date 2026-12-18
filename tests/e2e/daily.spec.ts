@@ -54,6 +54,14 @@ test("daily hint and progress persist, solved streak survives reload and result 
   expect(shared).toContain("Quick Crossword Solver Daily Puzzle");
   expect(shared).toContain("2 guesses");
   expect(shared?.toUpperCase()).not.toContain(answer);
+
+  await page.goto("/");
+  await expect(
+    card.getByRole("button", { name: "Share result" }),
+  ).toBeVisible();
+  await expect(card.locator('a[href="/daily-crossword/archive"]')).toHaveCount(
+    0,
+  );
 });
 
 test("the new edition preserves yesterday’s solve and continues the streak in Traditional Chinese", async ({

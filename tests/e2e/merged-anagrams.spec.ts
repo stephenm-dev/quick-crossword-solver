@@ -45,10 +45,27 @@ test("the unscrambler preset can be changed and carries to translations and draf
 }) => {
   await page.goto("/word-unscrambler");
   await expect(
-    page
-      .getByRole("navigation", { name: "Breadcrumb" })
-      .getByRole("link", { name: "Anagram Solver" }),
-  ).toHaveAttribute("href", "/anagram-solver");
+    page.getByRole("navigation", { name: "Breadcrumb" }),
+  ).toHaveCount(0);
+  const schemas = await page
+    .locator('script[type="application/ld+json"]')
+    .allTextContents();
+  const trail = schemas
+    .map((json) => JSON.parse(json))
+    .find((schema) => schema["@type"] === "BreadcrumbList");
+  expect(trail?.itemListElement).toMatchObject([
+    { position: 1, name: "Home" },
+    {
+      position: 2,
+      name: "Anagram Solver",
+      item: expect.stringMatching(/\/anagram-solver$/),
+    },
+    {
+      position: 3,
+      name: "Word Unscrambler",
+      item: expect.stringMatching(/\/word-unscrambler$/),
+    },
+  ]);
   const option = page.getByRole("checkbox", { name: "Include original word" });
   await expect(option).toBeChecked();
   await option.uncheck();

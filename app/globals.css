@@ -4,6 +4,8 @@
   --card: #fff;
   --ink: #201d3e;
   --muted: #645f77;
+  --placeholder: #777287;
+  --tile-placeholder: #908aa3;
   --purple: #6035c5;
   --button: #6035c5;
   --yellow: #ffd456;
@@ -20,6 +22,8 @@ html[data-theme="dark"] {
   --card: #242137;
   --ink: #faf8ff;
   --muted: #c0bbd0;
+  --placeholder: #a29cb6;
+  --tile-placeholder: #9690ab;
   --purple: #c5adff;
   --button: #6941ce;
   --line: #403c56;
@@ -85,7 +89,8 @@ html[data-theme="dark"] {
     outline-offset: 4px;
   }
   input::placeholder {
-    color: var(--muted);
+    color: var(--placeholder);
+    font-weight: 400;
     opacity: 1;
   }
   select option {
@@ -123,8 +128,6 @@ html[data-theme="dark"] {
 .examples span,
 .history summary,
 .tool-link,
-.crumbs,
-.crumbs > span,
 .faq summary,
 .legal {
   display: flex;
@@ -335,8 +338,8 @@ main.wrap {
   padding: 0;
 }
 .letter-tiles input::placeholder {
-  color: color-mix(in srgb, var(--muted) 92%, var(--card));
-  font-weight: 500;
+  color: var(--tile-placeholder);
+  font-size: max(1em, 24px);
 }
 .letter-tiles input:focus {
   background: var(--card);
@@ -629,17 +632,6 @@ summary::-webkit-details-marker {
   color: var(--muted);
   line-height: 1.75;
 }
-.crumbs {
-  gap: 7px;
-  flex-wrap: wrap;
-  color: var(--muted);
-  margin-bottom: 20px;
-  font-size: 14px;
-}
-.crumbs > span {
-  gap: 7px;
-}
-.crumbs a:hover,
 .footer-links a:hover,
 .legal a:hover,
 .legal button:hover {
