@@ -7,8 +7,8 @@ The checked-in dictionary is ready to serve. A normal build, local run or Vercel
 | Source | Selection and processing | Notice |
 | --- | --- | --- |
 | [SCOWL 2020.12.07](https://wordlist.aspell.net/other/) by Kevin Atkinson and contributors | English, British and American word lists through level 70. Selected capitalised entries through level 50 with WordNet coverage are available to crosswords. Quick Crossword Solver uppercases, merges duplicates and limits entries to 2–20 letters from A to Z. | [Full SCOWL copyright and permissions](public/dictionary/SCOWL.txt) |
-| [WordNet 3.0](https://wordnet.princeton.edu/license-and-commercial-use) | Dictionary glosses, synonyms, phrases and tagged sense counts. Quick Crossword Solver selects one sense per covered spelling, removes usage examples and truncates long glosses with an ellipsis. | [WordNet 3.0 licence and disclaimer](public/dictionary/WordNet.txt) |
-| Quick Crossword Solver | Original clue-to-answer associations in [data/clues.json](data/clues.json), [data/phrases.json](data/phrases.json) and the daily collection in [lib/puzzles.ts](lib/puzzles.ts). UK names and spelling additions in [data/entries.json](data/entries.json). | Maintained with the application |
+| [WordNet 3.0](https://wordnet.princeton.edu/license-and-commercial-use) | Dictionary glosses, synonyms, phrases and tagged sense counts. The main dictionary selects one sense per covered spelling, removes usage examples and truncates long glosses with an ellipsis. [The clue database](CLUES.md) adds short definitions for other meanings. | [WordNet 3.0 licence and disclaimer](public/dictionary/WordNet.txt) |
+| Quick Crossword Solver | Original clue-to-answer associations in [data/clues.json](data/clues.json), [data/phrases.json](data/phrases.json), [clue packs](data/clue-packs) and the daily collection in [lib/puzzles.ts](lib/puzzles.ts). UK names and spelling additions in [data/entries.json](data/entries.json). | Maintained with the application |
 
 Each distributed shard contains the upstream notices. Keep those notices, the public licence files and the Dictionary Sources page together when redistributing the modified data. The exact release inputs are the [SCOWL release archive](https://deb.debian.org/debian/pool/main/s/scowl/scowl_2020.12.07.orig.tar.gz) and [WordNet archive via NLTK](https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/wordnet.zip). Their SHA-256 hashes are pinned in [scripts/dictionary.py](scripts/dictionary.py).
 
@@ -19,7 +19,8 @@ The single-word files contain 115,417 word forms, 3,500 additional crossword ent
 - [lib/engine.ts](lib/engine.ts) loads only eligible lengths. A six-letter pattern uses one file. An all-length clue can load all 19 single-word files. These amount to roughly 285 kB and 2.57 MB respectively with gzip compression. The worker shares in-flight requests and discards a failed request so a retry can reload the file.
 - A shard stores compact rows of word, commonness score, optional dialect or name flag, optional gloss and optional pipe-delimited synonyms. Trailing empty fields are omitted. Each length builds positional letter indexes and sorted anagram signatures on demand.
 - [lib/enumeration.ts](lib/enumeration.ts) reads the printed lengths at the end of a crossword clue. `Fruit (5)` selects only five-letter words. `Frozen dessert (3,5)` requires two words and `(6-2-3)` requires two hyphens. A supplied length, pattern and enumeration must agree. Group lengths count letters only and must add up to 2–20.
-- Multipart searches load only [phrases.json](public/dictionary/phrases.json) (about 629 kB gzipped), grouped by the exact enumeration. A clue without a length also suggests phrases when the clue matches a reviewed phrase clue exactly after normalisation. Ordinary pattern, anagram and finder searches skip this file.
+- Multipart searches use [phrases.json](public/dictionary/phrases.json) (about 629 kB gzipped), grouped by the exact enumeration. A clue without a length can suggest phrases when it matches a project phrase clue or an additional WordNet meaning exactly after normalisation. Single-word patterns, anagrams and finder searches skip this file.
+- Searches with a clue also load [extra WordNet meanings](public/dictionary/clues) for the requested lengths or phrases. An unrestricted clue search can request all six files. [The clue database guide](CLUES.md) explains coverage, ranking and fallback behaviour.
 - Every fixed letter is a hard constraint. In patterns, each question mark, underscore or space consumes one position. Matching ignores case. Clue matches carry a reason based on an editorial clue, a synonym or words in a definition. With a fixed letter, unrelated pattern matches are labelled separately. A clue without fixed letters returns only candidates with textual evidence. Clues are suggestions and the matcher does not parse cryptic wordplay.
 - SCOWL commonness bands and WordNet tagged counts provide frequency estimates. A preference for British or American spelling adjusts order while retaining alternatives. The less common label covers bands 60 and 70. Crossword-only names have their own flag. Reviewed phrases rank above other phrases within the same match score.
 - Anagrams exclude the original arrangement unless `includeOriginal` is enabled for Word Unscrambler. Exact rearrangements rank first, then shorter matches by descending length. Each supplied letter can be used once. Up to two `?` or `_` tiles may supply missing letters. The result records their zero-based positions in `blanks`. Crossing letters filter answers and consume tiles from the same rack.
@@ -46,7 +47,7 @@ For spaced or hyphenated answers, use `data/phrases.json`. Write the answer exac
 }
 ```
 
-Run `npm test` and `npm run build`. Editing clues for existing answers requires no dictionary download. Adding or removing a phrase key requires a dictionary rebuild to update the phrase list and ranking. Use `PHRASE_NAMES` in the generator for additional proper names. Daily clue pairs from `lib/puzzles.ts` join the single-word index automatically. Unit tests check the answer keys. A future clue generator can propose edits to the JSON files for review before release.
+For existing answers, follow the [clue rebuild steps](CLUES.md#rebuild-and-check). Adding or removing a key in `data/phrases.json` requires a full dictionary rebuild first to update the phrase list and ranking. Use `PHRASE_NAMES` in the generator for additional proper names. The clue builder imports the original daily clue pairs from `lib/puzzles.ts` and all JSON files in `data/clue-packs/`. [Later daily editions](DAILY.md#generate-a-new-edition) select existing pairs from the database.
 
 ## Add words or sourced definitions
 
@@ -63,18 +64,21 @@ Only add material with documented rights. Each new notice is embedded in every s
 
 ## Rebuild or update the data
 
-A data refresh requires Python 3.9 or later and curl. Run these commands from the repository root.
+A full data refresh requires Python 3.9 or later with SQLite support, curl and the [project dependencies](README.md#run-locally). Run these commands from the repository root. The shared cache lets both builders reuse the verified WordNet archive.
 
 ```sh
-npm run dictionary
-npm test
-npm run build
+npm run dictionary -- --cache .clue-data/cache
+npm run clues
+npm run clues:check
+npm run verify
 ```
 
-For repeatable offline rebuilds after one download, supply a cache directory outside the repository.
+To keep the cache outside the repository, use the same path with each data command.
 
 ```sh
 npm run dictionary -- --cache "$HOME/.cache/quick-crossword-solver-dictionary"
+npm run clues -- --cache "$HOME/.cache/quick-crossword-solver-dictionary"
+npm run clues:check -- --cache "$HOME/.cache/quick-crossword-solver-dictionary"
 ```
 
 The script checks both archives against the pinned digests on every run. It reads the archives directly, validates word lengths, minimum coverage and clue keys, then writes the licence files, 19 single-word shards and the phrase shard. No upstream code runs. Review the generated diff and include the refreshed files in the same deployment as any source changes.

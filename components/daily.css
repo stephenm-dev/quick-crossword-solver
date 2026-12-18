@@ -59,13 +59,25 @@
 .daily-body .letter-tiles {
   justify-content: center;
 }
-.daily-clue {
+.daily-clue,
+.daily-translation {
   text-align: center;
   font-size: 19px;
   line-height: 1.35;
   font-weight: 680;
   letter-spacing: -0.018em;
   margin-bottom: 19px;
+}
+.daily-translation {
+  margin-bottom: 4px;
+  letter-spacing: normal;
+  text-wrap: balance;
+}
+.daily-translation + .daily-clue {
+  color: var(--muted);
+  font-size: 0.96em;
+  font-weight: 500;
+  letter-spacing: normal;
 }
 .daily-clue > span {
   color: var(--muted);

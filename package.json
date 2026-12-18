@@ -7,12 +7,17 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node scripts/offline.mjs",
+    "build": "next build && node scripts/secure-pages.mjs && node scripts/offline.mjs",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
     "test:e2e": "playwright test",
     "dictionary": "python3 scripts/dictionary.py",
+    "clues": "python3 scripts/clues.py",
+    "clues:check": "python3 scripts/clues.py --check",
+    "daily:candidates": "python3 scripts/daily.py --candidates",
+    "daily:generate": "python3 scripts/daily.py",
+    "daily:check": "python3 scripts/daily.py --check",
     "verify": "npm run typecheck && npm test && npm run build && npm run test:e2e",
     "format": "prettier --write app components lib tests *.ts *.mjs"
   },

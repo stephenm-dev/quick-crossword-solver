@@ -255,6 +255,19 @@ test("length bounds, malformed patterns and blank requests are handled safely", 
   }
 });
 
+test("oversized worker inputs stop before dictionary loading", async () => {
+  const noLoad = async () => assert.fail("Unexpected dictionary request");
+  const engine = createSearchEngine(noLoad, noLoad);
+  const invalid: SearchQuery[] = [
+    { mode: "crossword", clue: "fruit".padEnd(141) },
+    { mode: "crossword", enumeration: "3,5".padEnd(40) },
+    { mode: "anagram", letters: "LISTEN".padEnd(31) },
+    { mode: "finder", optional: "A".repeat(21) },
+    { mode: "finder", excludes: "E".repeat(21) },
+  ];
+  for (const q of invalid) assert.deepEqual(await engine(q), []);
+});
+
 test("only possible lengths are loaded, overlapping requests share work and failed loads retry", async () => {
   const requested: number[] = [];
   const engine = createSearchEngine(async (n) => {

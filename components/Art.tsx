@@ -1,10 +1,16 @@
 import { brand } from "@/lib/brand";
 import Link from "next/link";
 
-export function Brand() {
+export function Brand({ href = "/" }: { href?: string }) {
   const [first, ...rest] = brand.split(" ");
   return (
-    <Link href="/" aria-label={brand + " home"} className="brand">
+    <Link
+      href={href}
+      aria-label={href === "/" ? brand + " home" : brand}
+      className="brand"
+      dir="ltr"
+      lang="en"
+    >
       <svg
         aria-hidden="true"
         width="37"

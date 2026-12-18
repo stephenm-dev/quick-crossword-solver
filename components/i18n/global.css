@@ -1,0 +1,294 @@
+/* The globe changes the interface. The spelling selector ranks English words. */
+.topbar .language-button {
+  flex: none;
+  border: 1px solid var(--line);
+}
+.language-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  color: var(--ink);
+  padding: 0;
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+}
+.language-dialog::backdrop {
+  background: rgb(20 14 46 / 0.38);
+}
+.language-dialog > div {
+  padding: clamp(16px, 5vw, 28px);
+}
+.language-list {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(9em, 100%), 1fr));
+  grid-auto-rows: minmax(48px, 1fr);
+}
+.language-list a {
+  border: 1px solid var(--line);
+  padding-inline: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: space-between;
+  border-radius: 11px;
+}
+.language-list a:hover,
+.language-list a[aria-current] {
+  color: var(--purple);
+  background: var(--lavender);
+  border-color: var(--purple);
+}
+.language-links,
+.local-footer > div {
+  display: flex;
+  gap: 2px 23px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.language-links {
+  padding-block: 20px;
+  border-top: 1px solid var(--line);
+}
+.language-links a,
+.local-footer > div a {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+}
+.language-links a:hover,
+.local-footer a:hover {
+  text-decoration: underline;
+  color: var(--purple);
+}
+.language-links a[aria-current] {
+  color: var(--purple);
+  font-weight: 700;
+}
+.local-footer {
+  padding-block: 38px 24px;
+}
+.local-footer > div {
+  margin-top: 18px;
+}
+.local-help p {
+  padding-block: 6px;
+}
+.local-help .text-action {
+  width: fit-content;
+}
+.topbar nav {
+  margin-inline: 6px 0;
+  gap: 15px;
+}
+.topbar nav a {
+  font-size: 15px;
+}
+.topbar {
+  gap: 9px;
+}
+html:not([data-locale="en"]) .topbar .brand-name span {
+  display: block;
+}
+html:not([data-locale="en"]) .topbar nav a {
+  white-space: normal;
+  line-height: 1.25;
+  max-width: 150px;
+}
+html:not([data-locale="en"]) .intro {
+  gap: 20px;
+}
+html:not([data-locale="en"]) .intro h1 {
+  max-width: calc(100% - 44px);
+  overflow-wrap: anywhere;
+}
+html:not([data-locale="en"]) .spelling {
+  flex: none;
+}
+html:not([data-locale="en"]) .tool-links {
+  grid-template-columns: repeat(auto-fit, minmax(min(315px, 100%), 1fr));
+}
+html:not([data-locale="en"]) .tool-link {
+  overflow-wrap: anywhere;
+}
+html:not([data-locale="en"]) .solver-actions {
+  grid-template-columns: 1fr auto;
+}
+html:not([data-locale="en"]) .daily-foot {
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding-block: 12px;
+}
+html:not([data-locale="en"]) .daily-head h2 {
+  font-size: clamp(21px, 7.8cqi, 30px);
+  overflow-wrap: anywhere;
+}
+html:not([data-locale="en"]) .daily-card button {
+  overflow-wrap: anywhere;
+}
+html:not([data-locale="en"]) .cross-fields {
+  align-items: end;
+}
+.examples:has(small) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+}
+.examples:has(small) > span {
+  grid-column: 1 / -1;
+}
+.examples button:has(small) {
+  border-radius: 14px;
+  font-size: 0.95rem;
+}
+.examples button small {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+@container (max-width: 585px) {
+  .examples:has(small) {
+    grid-template-columns: 1fr;
+  }
+  .examples button:has(small) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px 10px;
+    min-height: 46px;
+    text-align: start;
+  }
+}
+.clue-translation {
+  margin-top: 8px;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.clue-translation .text-action {
+  margin-inline-end: 10px;
+  vertical-align: middle;
+}
+.clue-translation [role="status"] {
+  color: var(--muted);
+}
+.clue-translation bdi {
+  color: var(--ink);
+}
+html:not([data-locale="en"]) .solver .primary,
+html:not([data-locale="en"]) .solver .reset {
+  height: auto;
+  padding: 10px 15px;
+}
+html:not([data-locale="en"]) .daily-stats dd {
+  overflow-wrap: anywhere;
+}
+html[dir="rtl"] .rays {
+  right: auto;
+  left: -40px;
+  transform: scaleX(-1);
+}
+html[dir="rtl"] .daily-art {
+  right: auto;
+  left: 2%;
+}
+html[dir="rtl"] .topbar nav a:last-of-type {
+  margin-inline: auto 0;
+}
+html[dir="rtl"] .spelling select {
+  padding-inline: 46px 36px;
+  margin-inline: -48px -31px;
+}
+html[dir="rtl"] .tool-link > svg:last-child,
+.local-help:dir(rtl) svg {
+  transform: scaleX(-1);
+}
+html[dir="rtl"] :is(h1, h2, h3, .primary, .secondary, p, .field) {
+  letter-spacing: 0;
+}
+html[dir="rtl"] .solver :is(input[type="text"], input:not([type])) {
+  direction: ltr;
+  text-align: start;
+}
+html[dir="rtl"] .solver .letter-tiles input {
+  text-align: center;
+}
+@media (min-width: 981px) and (max-width: 1210px) {
+  .topbar {
+    gap: 5px;
+  }
+  .topbar nav {
+    gap: 11px;
+    margin-inline: 3px 0;
+  }
+  .topbar nav a {
+    font-size: 13.5px;
+  }
+  .topbar .brand {
+    font-size: 19px;
+  }
+}
+@media (max-width: 980px) {
+  .topbar .settings-button {
+    margin: 0;
+  }
+  .topbar .language-button {
+    margin-inline-start: auto;
+  }
+  .topbar nav {
+    margin: 0;
+    gap: 0;
+  }
+  .topbar {
+    gap: 5px;
+  }
+  html:not([data-locale="en"]) .topbar nav a {
+    max-width: none;
+    font-size: 16px;
+  }
+}
+@media (max-width: 540px) {
+  .topbar .brand {
+    font-size: 18px;
+    gap: 6px;
+  }
+  .topbar {
+    gap: 3px;
+  }
+  .topbar > .icon-button {
+    width: 40px;
+    height: 40px;
+  }
+  html:not([data-locale="en"]) .solver-actions {
+    grid-template-columns: 1fr;
+  }
+  html:not([data-locale="en"]) .solver-actions .reset {
+    min-height: 44px;
+  }
+  html[dir="rtl"] .rays {
+    left: -28px;
+  }
+}
+@media (max-width: 390px) {
+  .topbar .brand {
+    font-size: 16px;
+  }
+  .topbar .brand svg {
+    width: 25px;
+  }
+}
+@media (max-width: 365px) {
+  .topbar .brand svg {
+    display: none;
+  }
+  .topbar .brand {
+    font-size: 14px;
+  }
+  .topbar > .icon-button {
+    width: 38px;
+    height: 38px;
+  }
+}

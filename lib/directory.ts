@@ -138,7 +138,81 @@ export const clueGuides = [
     "A clue about speed suggests SWIFT or QUICK. If neither works, consider another sense of fast, such as fixed in place or abstaining from food.",
   ],
 ] as const;
+
+const additionalGuides = [
+  [
+    "frozen-dessert",
+    "Frozen dessert",
+    "A split of (3,5) points to ICE CREAM. With six squares, try SORBET, which is usually made with fruit and sugar.",
+  ],
+  [
+    "london-landmark",
+    "London landmark",
+    "Look at the two word lengths first. The clock tower clue often leads to BIG BEN (3,3), while a crossing over the Thames suggests TOWER BRIDGE (5,6).",
+  ],
+  [
+    "stone-fruit",
+    "Stone fruit",
+    "Count the letters before looking for the stone. PLUM and PEACH start alike, but only PEACH has a fifth letter. A doubled R is a strong sign of CHERRY.",
+  ],
+  [
+    "bird-of-prey",
+    "Bird of prey",
+    "For four squares, HAWK and KITE both contain K. Try the fourth square to tell them apart. A clue about hunting at night may suggest OWL.",
+  ],
+  [
+    "garden-bird",
+    "Garden bird",
+    "A red breast suggests ROBIN. For a black and white visitor, try MAGPIE. The four-letter WREN starts with a silent W.",
+  ],
+  [
+    "english-county",
+    "English county",
+    "County names often end in SHIRE, which can give you five crossings. A reference to the White Cliffs of Dover points to the shorter answer KENT.",
+  ],
+  [
+    "scottish-city",
+    "Scottish city",
+    "Think of the Granite City for ABERDEEN and the capital for EDINBURGH. PERTH is also the name of a city in Australia.",
+  ],
+  [
+    "stringed-instrument",
+    "Stringed instrument",
+    "With six squares, GUITAR and VIOLIN are both possible. Look for a reference to frets for the first or a chin rest for the second.",
+  ],
+  [
+    "singing-voice",
+    "Singing voice",
+    "The length helps separate ALTO, TENOR and SOPRANO. Try a high female part for SOPRANO and a lower one for ALTO.",
+  ],
+  [
+    "season",
+    "Season",
+    "SUMMER and WINTER both have six letters and end in ER. A crossing in the first four squares can tell them apart. British puzzles often use AUTUMN for the season Americans also call fall.",
+  ],
+  [
+    "tree",
+    "Tree",
+    "For three squares, start with ASH, ELM, OAK or YEW. Acorns suggest OAK, while a clue about a traditional longbow may point to YEW.",
+  ],
+  [
+    "piece-of-furniture",
+    "Piece of furniture",
+    "With four letters, a place to write suggests DESK and a place to sit suggests SOFA. Five-letter answers include CHAIR and TABLE.",
+  ],
+  [
+    "period-of-time",
+    "Period of time",
+    "Look for the scale of the clue. DAY and ERA both take three squares, but only one describes a historical age. A ten-year span is a DECADE.",
+  ],
+] as const;
+
 export const cluePages: { slug: string; title: string; tip: string }[] = [
+  ...additionalGuides.map(([slug, title, tip]) => ({
+    slug: "crossword-clue/" + slug,
+    title,
+    tip,
+  })),
   ...clueGuides.map(([slug, title, tip]) => ({
     slug: "clue/" + slug,
     title,

@@ -1,4 +1,7 @@
 "use client";
+import { useTranslation } from "@/components/i18n/Translation";
+import { fieldCopy, letterCount } from "@/lib/i18n/fields";
+import { routeFor } from "@/lib/i18n/locales";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Lightbulb } from "lucide-react";
@@ -11,9 +14,14 @@ type Crossword = Extract<SearchQuery, { mode: "crossword" }>;
 export type Alternatives = { index: number; pattern: string }[];
 
 export function TransferCrossings({ pattern }: { pattern: string }) {
+  const { code } = useTranslation();
   return (
-    <Link href="/anagram-solver" onClick={() => stageAnagram("", pattern)}>
-      Use crossings in Anagram Solver <ArrowRight size={15} />
+    <Link
+      href={routeFor(code, "anagram")}
+      onClick={() => stageAnagram("", pattern)}
+    >
+      {fieldCopy(code)?.transfer ?? "Use crossings in Anagram Solver"}{" "}
+      <ArrowRight size={15} className="rtl:rotate-180" />
     </Link>
   );
 }
@@ -27,6 +35,8 @@ export function SearchHelp({
   replay: (q: SearchQuery) => void;
   alternatives?: Alternatives;
 }) {
+  const { code, t } = useTranslation();
+  const f = fieldCopy(code);
   const { clue, length } = parseEnumeration(query.clue ?? "");
   const letters = suggestionFor(query);
   const anyLength = clue && (length || query.length || query.pattern);
@@ -35,19 +45,22 @@ export function SearchHelp({
       {alternatives.length > 0 && (
         <>
           <p>
-            The following changes each give a match. Check the crossing in your
-            grid.
+            {f?.relax ??
+              "The following changes each give a match. Check the crossing in your grid."}
           </p>
           {alternatives.map(({ index, pattern }) => (
             <button key={index} onClick={() => replay({ ...query, pattern })}>
-              Clear letter {index + 1} · {pattern}
+              {f?.clearOne ?? "Clear letter"} {index + 1} ·{" "}
+              <bdi lang="en" dir="ltr">
+                {pattern}
+              </bdi>
             </button>
           ))}
         </>
       )}
       {anyLength && (
         <button onClick={() => replay({ mode: "crossword", clue })}>
-          Search clue at any length
+          {f?.anyLength ?? "Search clue at any length"}
         </button>
       )}
       {query.pattern && clue && (
@@ -62,22 +75,25 @@ export function SearchHelp({
             })
           }
         >
-          Try letters only
+          {t?.lettersOnly ?? "Try letters only"}
         </button>
       )}
       {letters && (
         <Link
-          href="/anagram-solver"
+          href={routeFor(code, "anagram")}
           onClick={() => stageAnagram(letters, query.pattern)}
         >
-          Try {letters} as an anagram <ArrowRight size={15} />
+          {f?.tryAnagram(letters) ?? `Try ${letters} as an anagram`}{" "}
+          <ArrowRight size={15} className="rtl:rotate-180" />
         </Link>
       )}
       {!letters && query.pattern && (
         <TransferCrossings pattern={query.pattern} />
       )}
       {clue && (
-        <Link href="/cryptic-crossword-helper">Check for cryptic wordplay</Link>
+        <Link href="/cryptic-crossword-helper">
+          {f?.cryptic ?? "Check for cryptic wordplay"}
+        </Link>
       )}
     </div>
   );
@@ -92,12 +108,15 @@ export function HintsOnly({
   query: Crossword;
   show: () => void;
 }) {
+  const { code, t } = useTranslation();
+  const f = fieldCopy(code);
   const [revealed, set] = useState(0);
   let pos = 0,
     unknown = 0;
   const letters = Array.from(entry.word, (char) => {
     if (!/[A-Z]/.test(char)) return char;
-    const known = query.pattern?.[pos++];
+    const known = query.pattern?.[pos];
+    pos++;
     if (known && /[A-Z]/.test(known)) return known;
     unknown++;
     return unknown <= revealed ? char : "_";
@@ -110,16 +129,20 @@ export function HintsOnly({
     <div className="hints-only">
       <p className="small">
         <Lightbulb size={18} />{" "}
-        {entry.match === "clue" ? "Best clue match" : "First letter match"} ·{" "}
-        {pos} letters
+        {entry.match === "clue"
+          ? (f?.best ?? "Best clue match")
+          : (f?.first ?? "First letter match")}{" "}
+        · {letterCount(code, pos)}
       </p>
-      <p className="masked-word" aria-live="polite">
+      <p className="masked-word" lang="en" dir="ltr" aria-live="polite">
         {letters.join("")}
       </p>
       {definition && (
         <details>
-          <summary>Show a dictionary hint</summary>
-          <p>{definition}</p>
+          <summary>{f?.showHint ?? "Show a dictionary hint"}</summary>
+          <p lang="en" dir="ltr">
+            {definition}
+          </p>
         </details>
       )}
       <div className="flex flex-wrap gap-3">
@@ -128,15 +151,15 @@ export function HintsOnly({
           disabled={revealed >= unknown}
           onClick={() => set(revealed + 1)}
         >
-          Reveal one letter
+          {t?.revealLetter ?? "Reveal one letter"}
         </button>
         <button className="primary" onClick={show}>
-          Show answers
+          {f?.show ?? "Show answers"}
         </button>
       </div>
       <p className="small">
-        These hints follow the first suggestion. Check each letter against your
-        grid.
+        {f?.check ??
+          "These hints follow the first suggestion. Check each letter against your grid."}
       </p>
     </div>
   );

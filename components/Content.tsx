@@ -101,11 +101,13 @@ export function Tool({
   subtitle,
   initial,
   path,
+  language = "en-GB",
 }: {
   title: string;
   subtitle: string;
   initial: SearchQuery;
   path: string;
+  language?: string;
 }) {
   return (
     <>
@@ -134,7 +136,7 @@ export function Tool({
           url: absolute(path),
           operatingSystem: "Any",
           applicationCategory: "UtilitiesApplication",
-          inLanguage: "en-GB",
+          inLanguage: language,
           isAccessibleForFree: true,
         }}
       />

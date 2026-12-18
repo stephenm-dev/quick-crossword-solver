@@ -15,6 +15,7 @@ import {
   parseNumbers,
   readKey,
   wheelFits,
+  type ExtraQuery,
 } from "../lib/extraSearch";
 
 const rhymes = JSON.parse(readFileSync("public/extra/rhymes.json", "utf8"));
@@ -158,6 +159,26 @@ test("rhyme dictionary uses stressed sound groups, preserves licences and consid
     /pronunciation/,
   );
 });
+test("invalid extra tool requests never load dictionary files", async () => {
+  const noLoad = async () => assert.fail("Unexpected dictionary request");
+  const search = makeExtraSearch(noLoad, noLoad);
+  const invalid: ExtraQuery[] = [
+    { mode: "wheel", letters: "PAINTER", minimum: -1, repeat: true },
+    { mode: "wheel", letters: "PAINTER", minimum: 3.5, repeat: false },
+    { mode: "wheel", letters: "A".repeat(21), minimum: 4, repeat: false },
+    { mode: "code", codes: [1, 27], key: {} },
+    { mode: "code", codes: [1, 2], key: { 1: "AB" } },
+    { mode: "code", codes: Array(21).fill(1), key: {} },
+    { mode: "rhymes", word: "A" },
+    { mode: "synonyms", word: "A".repeat(21) },
+    { mode: "cryptic", clue: "Quiet, listen out (6)".padEnd(161), pattern: "" },
+    { mode: "cryptic", clue: "Quiet, listen out (6)", pattern: "S????" },
+    { mode: "cryptic", clue: "Quiet, listen out", pattern: "?".repeat(21) },
+  ];
+  for (const query of invalid)
+    assert.deepEqual((await search(query)).results, []);
+});
+
 test("failed dictionary loads can be retried", async () => {
   let attempts = 0;
   const search = makeExtraSearch(

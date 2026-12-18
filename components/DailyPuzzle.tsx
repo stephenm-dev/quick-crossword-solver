@@ -41,6 +41,9 @@ import {
   useLondonDay,
 } from "./Achievements";
 import "./daily.css";
+import { clueTranslation, useTranslation } from "./i18n/Translation";
+import { ClueTranslation } from "./i18n/ClueTranslation";
+import { routeFor } from "@/lib/i18n/locales";
 
 const archive = "/daily-crossword/archive";
 const daily = "/daily-crossword";
@@ -81,6 +84,7 @@ function usePuzzles() {
 }
 
 function Timer({ day }: { day: string }) {
+  const { t } = useTranslation();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const tick = () => setNow(Date.now());
@@ -92,7 +96,7 @@ function Timer({ day }: { day: string }) {
     };
   }, []);
   return (
-    <span role="timer" aria-label="Next puzzle in">
+    <span role="timer" aria-label={t?.nextPuzzle ?? "Next puzzle in"} dir="ltr">
       <Clock3 aria-hidden size={16} />
       {countdown(nextMidnight(day) - now)}
     </span>
@@ -112,7 +116,9 @@ function PuzzleForm({
   compact: boolean;
   past: boolean;
 }) {
+  const { t, dayText: d, clues } = useTranslation();
   const { answer, clue, hint } = puzzleFor(day);
+  const translated = clueTranslation(clues, clue);
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [feedback, setFeedback] = useState("");
@@ -122,7 +128,7 @@ function PuzzleForm({
   function check() {
     if (complete) return;
     if (play.letters.includes("?")) {
-      setError("Fill in all the letters first.");
+      setError(t?.retry ?? "Fill in all the letters first.");
       return;
     }
     const next = checkAnswer(
@@ -133,7 +139,9 @@ function PuzzleForm({
     save(next);
     setConfirm(false);
     setError(
-      next.result === "solved" ? "" : "Not quite. Try a different answer.",
+      next.result === "solved"
+        ? ""
+        : (t?.retry ?? "Not quite. Try a different answer."),
     );
   }
 
@@ -145,7 +153,7 @@ function PuzzleForm({
         return;
       }
       await navigator.clipboard.writeText(text);
-      setFeedback("Result copied.");
+      setFeedback(t?.copied ?? "Result copied.");
     } catch (e) {
       if (!(e instanceof Error && e.name === "AbortError")) setFeedback(text);
     }
@@ -159,13 +167,14 @@ function PuzzleForm({
         check();
       }}
     >
-      <p className="daily-clue">
+      {translated && <p className="daily-translation">{translated}</p>}
+      <p className="daily-clue" lang="en" dir="ltr">
         {clue}&nbsp;<span>({answer.length})</span>
       </p>
       <LetterTiles
         compact
         fixedLength
-        label="Daily puzzle answer"
+        label={t?.daily ?? "Daily puzzle answer"}
         locked={play.locked}
         disabled={complete}
         invalid={!!error}
@@ -184,11 +193,17 @@ function PuzzleForm({
             {solved ? (
               <>
                 <CheckCircle2 aria-hidden size={18} />
-                Solved in {play.guesses}{" "}
-                {play.guesses === 1 ? "guess" : "guesses"}!
+                {t && d ? (
+                  t.solved + " " + d.attempts + " · " + play.guesses
+                ) : (
+                  <>
+                    Solved in {play.guesses}{" "}
+                    {play.guesses === 1 ? "guess" : "guesses"}!
+                  </>
+                )}
               </>
             ) : (
-              "Answer revealed"
+              (t?.revealed ?? "Answer revealed")
             )}
           </p>
         ) : null}
@@ -197,23 +212,27 @@ function PuzzleForm({
         <>
           <button type="button" className="primary" onClick={share}>
             <Share2 aria-hidden size={18} />
-            Share result
+            {t?.share ?? "Share result"}
           </button>
           <p className="daily-feedback" role="status">
             {feedback}
           </p>
           {compact && (
             <Link className="daily-mini-link" href={archive}>
-              Play previous puzzles <ChevronRight aria-hidden size={16} />
+              {d ? d.archive + " (EN)" : "Play previous puzzles"}{" "}
+              <ChevronRight aria-hidden size={16} />
             </Link>
           )}
         </>
       ) : (
         <>
           {play.hint && (
-            <p className="daily-hint" role="status">
-              {hint}
-            </p>
+            <div className="daily-hint">
+              <p lang="en" dir="ltr" role="status">
+                {hint}
+              </p>
+              {t && <ClueTranslation text={hint} />}
+            </div>
           )}
           <div className="daily-aids">
             <button
@@ -226,7 +245,7 @@ function PuzzleForm({
               }}
             >
               <Lightbulb aria-hidden size={18} />
-              {play.hint ? "Hint used" : "Get hint"}
+              {t?.hint ?? (play.hint ? "Hint used" : "Get hint")}
             </button>
             <button
               type="button"
@@ -241,22 +260,22 @@ function PuzzleForm({
               }}
             >
               <SpellCheck aria-hidden size={19} />
-              Reveal letter
+              {t?.revealLetter ?? "Reveal letter"}
             </button>
           </div>
           <button className="primary" type="submit">
             <Check aria-hidden size={20} strokeWidth={2.4} />
-            Check answer
+            {t?.check ?? "Check answer"}
           </button>
           {!compact &&
             (confirm ? (
               <div className="daily-confirm">
                 <p>
-                  Revealing the answer ends this puzzle. It won’t count as
-                  solved.
+                  {t?.confirmReveal ??
+                    "Revealing the answer ends this puzzle. It won’t count as solved."}
                 </p>
                 <button type="button" onClick={() => setConfirm(false)}>
-                  Keep playing
+                  {t?.keepPlaying ?? "Keep playing"}
                 </button>
                 <button
                   type="button"
@@ -266,7 +285,7 @@ function PuzzleForm({
                     save({ ...play, result: "revealed", letters: answer });
                   }}
                 >
-                  Show answer
+                  {t?.reveal ?? "Show answer"}
                 </button>
               </div>
             ) : (
@@ -276,7 +295,7 @@ function PuzzleForm({
                 onClick={() => setConfirm(true)}
               >
                 <Eye size={17} aria-hidden />
-                Reveal answer
+                {t?.reveal ?? "Reveal answer"}
               </button>
             ))}
         </>
@@ -286,16 +305,17 @@ function PuzzleForm({
 }
 
 function Stats({ plays, today }: { plays: Plays; today: string }) {
+  const { t, dayText: d } = useTranslation();
   const stats = dailyStats(plays, today);
   const labels = [
-    [stats.solved, "Solved"],
-    [stats.firstTry, "First try"],
-    [stats.streak, "Day streak"],
-    [stats.best, "Best streak"],
+    [stats.solved, d?.solved ?? "Solved"],
+    [stats.firstTry, d?.first ?? "First try"],
+    [stats.streak, t?.streak ?? "Day streak"],
+    [stats.best, d?.best ?? "Best streak"],
   ];
   return (
     <section className="daily-stats">
-      <h2>Your daily puzzle stats</h2>
+      <h2>{d?.stats ?? "Your daily puzzle stats"}</h2>
       <dl>
         {labels.map(([value, label]) => (
           <div key={label}>
@@ -304,15 +324,22 @@ function Stats({ plays, today }: { plays: Plays; today: string }) {
           </div>
         ))}
       </dl>
-      <p>
-        Keep your streak by solving a new puzzle each day before midnight UK
-        time. Hints and revealed letters are fine. First tries count only
-        unaided solves.
-      </p>
-      <p>
-        Past puzzles count towards your total, but can’t extend a streak. Stats
-        stay in this browser.
-      </p>
+      {t ? (
+        <p>{t.data}</p>
+      ) : (
+        <>
+          {" "}
+          <p>
+            Keep your streak by solving a new puzzle each day before midnight UK
+            time. Hints and revealed letters are fine. First tries count only
+            unaided solves.
+          </p>
+          <p>
+            Past puzzles count towards your total, but can’t extend a streak.
+            Stats stay in this browser.
+          </p>
+        </>
+      )}
       <Achievements stats={stats} />
     </section>
   );
@@ -325,6 +352,8 @@ export function DailyPuzzle({
   compact?: boolean;
   day?: string;
 }) {
+  const { code, t, dayText: d } = useTranslation();
+  const dailyPath = routeFor(code, "daily");
   const { today, plays, save, temporary } = usePuzzles();
   const past = day !== undefined;
   const target = day ?? today;
@@ -345,12 +374,23 @@ export function DailyPuzzle({
           <div>
             {compact ? (
               <h2>
-                <Link href={daily}>Daily Puzzle</Link>
+                <Link href={dailyPath}>{t?.daily ?? "Daily Puzzle"}</Link>
               </h2>
             ) : (
-              <h1>{past ? "Past puzzle" : "Daily Puzzle"}</h1>
+              <h1>{past ? "Past puzzle" : (t?.daily ?? "Daily Puzzle")}</h1>
             )}
-            <p>{today ? dateLabel(target, !compact) : "\u00a0"}</p>
+            <p>
+              {today
+                ? t
+                  ? new Intl.DateTimeFormat(code, {
+                      month: "long",
+                      day: "numeric",
+                      weekday: "long",
+                      timeZone: "UTC",
+                    }).format(new Date(target))
+                  : dateLabel(target, !compact)
+                : "\u00a0"}
+            </p>
           </div>
           <div className="daily-art">
             <DailyArt />
@@ -369,7 +409,7 @@ export function DailyPuzzle({
           <div
             className="daily-body daily-placeholder"
             role="status"
-            aria-label="Loading puzzle"
+            aria-label={t?.daily ?? "Loading puzzle"}
           >
             <span />
             <span />
@@ -377,11 +417,14 @@ export function DailyPuzzle({
         )}
         {temporary && (
           <p className="daily-warning">
-            This browser couldn’t save your progress.
+            {d?.storage ?? "This browser couldn’t save your progress."}
           </p>
         )}
         <div className="daily-foot">
-          <Link href={daily} title="See your daily puzzle and streak">
+          <Link
+            href={dailyPath}
+            title={t?.dailyLink ?? "See your daily puzzle and streak"}
+          >
             <Flame
               size={19}
               aria-hidden
@@ -389,10 +432,11 @@ export function DailyPuzzle({
               color="#d76112"
               strokeWidth={1.8}
             />
-            {today ? dailyStats(plays, today).streak : "–"} day streak
+            {today ? dailyStats(plays, today).streak : "–"}{" "}
+            {t?.streak ?? "day streak"}
           </Link>
-          <div title="Time until the next puzzle">
-            <span>Next in</span>
+          <div title={t?.nextPuzzle ?? "Time until the next puzzle"}>
+            <span>{t?.nextPuzzle ?? "Next in"}</span>
             {today ? <Timer day={today} /> : "––:––:––"}
           </div>
         </div>
@@ -402,7 +446,7 @@ export function DailyPuzzle({
           <PuzzleLinks current="daily">
             <Link href={archive}>
               <CalendarDays size={19} aria-hidden />
-              Puzzle archive
+              {d ? d.archive + " (EN)" : "Puzzle archive"}
             </Link>
             {past && (
               <Link href={daily}>

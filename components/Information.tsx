@@ -1,10 +1,12 @@
-import { brand, domain } from "@/lib/brand";
+import { brand, domain, contactAddress } from "@/lib/brand";
 import Link from "next/link";
 import { adsEnabled } from "@/lib/advertising";
 import { metricsEnabled } from "@/lib/analytics";
 import { PrivacySettings } from "./PrivacySettings";
 
-const email = process.env.NEXT_PUBLIC_CONTACT_EMAIL || `hello@${domain}`;
+const email = contactAddress(
+  process.env.NEXT_PUBLIC_CONTACT_EMAIL || `hello@${domain}`,
+);
 const operator = process.env.NEXT_PUBLIC_SITE_OPERATOR || brand;
 const contact = <a href={`mailto:${email}`}>{email}</a>;
 
@@ -15,10 +17,10 @@ function OptionalServices() {
         <p>
           If you agree, we measure loading speed, responsiveness and layout
           stability. We also receive the tool name, approximate search time and
-          a range for the number of results. When you allow advertising, your
-          browser also reports which ad spaces filled and the time taken.
-          Reports exclude search text. You can withdraw consent in Privacy
-          settings.
+          approximate counts of results and clue matches. When you allow
+          advertising, your browser also reports which ad spaces filled and the
+          time taken. Reports exclude search text. You can withdraw consent in
+          Privacy settings.
         </p>
       ) : (
         <p>Search performance reporting is switched off.</p>
@@ -127,6 +129,12 @@ export function Information({
             may see them.
           </p>
           <p>
+            Daily clues and examples come with built-in translations. For other
+            clues and hints, some browsers offer on-device translation. If you
+            choose Translate, your browser may download a language pack. The
+            site does not send your clue to a translation service.
+          </p>
+          <p>
             See the <Link href="/cookies">cookie policy</Link> for details of
             local storage and how to clear it.
           </p>
@@ -184,8 +192,8 @@ export function Information({
               you used, plus an unfinished search per tool when history is on.
             </li>
             <li>
-              Words you save, your spelling preference, text size and colour
-              theme.
+              Words you save, your interface language, spelling preference, text
+              size and colour theme.
             </li>
             <li>
               Progress on the daily clue, Mini Crossword and Weekly Challenge,

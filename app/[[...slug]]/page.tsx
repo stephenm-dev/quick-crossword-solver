@@ -18,20 +18,35 @@ import { SavedWords } from "@/components/Results";
 import { Browse, Tips, HowTo, Sources, ToolGuide } from "@/components/Guides";
 import { ListPage, WordPage, wordsFor } from "@/components/WordPages";
 
-type Props = { params: Promise<{ slug: string[] }> };
+import Home, { metadata as homeMeta } from "../Home";
+import ArchivePage, { metadata as archiveMeta } from "../ArchivePage";
+import { localRoute } from "@/lib/i18n/locales";
+import { LocalPage, localMeta } from "@/components/i18n/LocalPage";
+
+type Props = { params: Promise<{ slug?: string[] }> };
 export const dynamicParams = false;
 export function generateStaticParams() {
-  return staticSlugs.map((key) => ({ slug: key.split("/") }));
+  return [
+    { slug: [] },
+    ...[...staticSlugs, "daily-crossword/archive"].map((key) => ({
+      slug: key.split("/"),
+    })),
+  ];
 }
 
 async function route({ params }: Props) {
-  const key = (await params).slug.join("/");
-  if (!staticSlugs.includes(key)) notFound();
+  const key = (await params).slug?.join("/") ?? "";
+  if (key && key !== "daily-crossword/archive" && !staticSlugs.includes(key))
+    notFound();
   return { key, path: "/" + key };
 }
 
 export async function generateMetadata(props: Props) {
   const { key, path } = await route(props);
+  if (!key) return homeMeta;
+  if (key === "daily-crossword/archive") return archiveMeta;
+  const local = localRoute(key);
+  if (local) return localMeta(local);
   const metadata = specialMeta(key);
   if (metadata) return meta(path, metadata[0], metadata[1]);
   if (key === "daily-crossword")
@@ -85,6 +100,10 @@ function ArticleBody({ slug }: { slug: InfoKey }) {
 }
 export default async function Page(props: Props) {
   const { key, path } = await route(props);
+  if (!key) return <Home />;
+  if (key === "daily-crossword/archive") return <ArchivePage />;
+  const local = localRoute(key);
+  if (local) return <LocalPage {...local} />;
   if (specialMeta(key)) return <DirectoryPage slug={key} />;
   if (key === "daily-crossword")
     return (

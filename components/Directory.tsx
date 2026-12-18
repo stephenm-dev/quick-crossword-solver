@@ -23,7 +23,10 @@ import {
 } from "@/lib/directory";
 import { tools } from "@/lib/catalogue";
 import { getClues, getDefinition } from "@/lib/dictionary";
-import clues from "@/data/clues.json";
+import clues from "@/data/generated/editorial.json";
+import stats from "@/data/generated/clue-stats.json";
+import { countLetters } from "@/lib/solve-help";
+import { Solver } from "./Solver";
 import { indicators } from "@/lib/extraClues";
 import { absolute } from "@/lib/seo";
 import { LinkList } from "./Guides";
@@ -150,7 +153,7 @@ export function DirectoryPage({ slug }: { slug: string }) {
           .filter((c) => c.toLowerCase() !== title.toLowerCase())
           .slice(0, 2),
       }))
-      .sort((a, b) => a.word.length - b.word.length);
+      .sort((a, b) => countLetters(a.word) - countLetters(b.word));
     if (!answers.length) throw new Error("Missing clue data for " + title);
     return (
       <div className="narrow">
@@ -236,6 +239,13 @@ export function DirectoryPage({ slug }: { slug: string }) {
       {slug === "tools" && <AllTools />}
       {slug === "crossword-clues" && (
         <>
+          <Solver initial={{ mode: "crossword" }} />
+          <h2 className="mt-10">Browse clue guides</h2>
+          <p className="my-4">
+            Search {stats.uniqueClues.toLocaleString("en-GB")} distinct clues
+            and dictionary meanings above, or choose a guide to compare answers
+            by length.
+          </p>
           <LinkList links={clueLinks} />
           <h2 className="mt-10">More ways to solve</h2>
           <LinkList

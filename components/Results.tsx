@@ -12,7 +12,12 @@ import {
 import Link from "next/link";
 import type { WordResult, SearchQuery } from "@/lib/engine";
 import { useSaved } from "@/lib/preferences";
+import { useTranslation } from "@/components/i18n/Translation";
+import { routeFor } from "@/lib/i18n/locales";
+import { resultText, letterCount, matchReason } from "@/lib/i18n/results";
+import type { Messages } from "@/lib/i18n/messages";
 import { AdSlot } from "./AdSlot";
+import { ClueSuggestion } from "./ClueSuggestion";
 
 import { featuredWords } from "@/lib/featured";
 import { countLetters } from "@/lib/solve-help";
@@ -23,23 +28,32 @@ import {
   type Alternatives,
 } from "./SearchHelp";
 
-const labels = {
-  clue: "Clue match",
-  letters: "Letters only",
-  exact: "Exact anagram",
-  shorter: "Shorter word",
-};
+function matchLabel(match: WordResult["match"], t?: Messages) {
+  switch (match) {
+    case "clue":
+      return t?.clueMatch ?? "Clue match";
+    case "letters":
+      return t?.lettersOnly ?? "Letters only";
+    case "exact":
+      return t?.exact ?? "Exact anagram";
+    case "shorter":
+      return t?.shorter ?? "Shorter word";
+  }
+}
 export function WordActions({ entry }: { entry: WordResult }) {
+  const { code, t } = useTranslation();
   const { saved, toggle } = useSaved();
   const active = saved.some((item) => item.word === entry.word);
   const [message, setMessage] = useState("");
   const word = entry.word;
+  const copied = t?.copied ?? "Copied";
+  const bookmark = active ? (t?.remove ?? "Remove") : (t?.save ?? "Save");
   async function copy() {
     try {
       await navigator.clipboard.writeText(word);
-      setMessage("Copied");
+      setMessage(copied);
     } catch {
-      setMessage("Select the word to copy it");
+      setMessage(t?.copyFailed ?? "Select the word to copy it");
     }
     setTimeout(() => setMessage(""), 2300);
   }
@@ -48,18 +62,32 @@ export function WordActions({ entry }: { entry: WordResult }) {
       <button
         className="icon-button"
         onClick={copy}
-        aria-label={"Copy " + word}
-        title="Copy word"
+        aria-label={(t?.copy ?? "Copy") + " " + word}
+        title={t?.copy ?? "Copy word"}
       >
-        {message === "Copied" ? <Check size={19} /> : <Copy size={18} />}
+        {message === copied ? <Check size={19} /> : <Copy size={18} />}
       </button>
-      <span role="status">{message}</span>
+      <span
+        role="status"
+        style={
+          t
+            ? {
+                maxWidth: "min(70vw, 22rem)",
+                whiteSpace: "normal",
+                width: "max-content",
+                ...(code === "ar" && { left: 0, right: "auto" }),
+              }
+            : undefined
+        }
+      >
+        {message}
+      </span>
       <button
         className="icon-button"
         aria-pressed={active}
         onClick={() => toggle(entry)}
-        title={active ? "Remove from saved words" : "Save word"}
-        aria-label={(active ? "Remove " : "Save ") + word}
+        title={t ? bookmark : active ? "Remove from saved words" : "Save word"}
+        aria-label={bookmark + " " + word}
       >
         {active ? (
           <Bookmark size={20} fill="currentColor" />
@@ -77,6 +105,8 @@ export function WordRow({
   entry: WordResult;
   query?: SearchQuery;
 }) {
+  const { code, t } = useTranslation();
+  const r = resultText[code];
   const { word, definition, match } = entry;
   const pattern = query?.pattern;
   let index = -1;
@@ -89,7 +119,7 @@ export function WordRow({
         (query.mode !== "anagram" &&
           pattern &&
           /[?_ ]/.test(pattern[index]))) ? (
-      <mark key={i} title={blank ? "Blank tile" : "Missing letter"}>
+      <mark key={i} title={blank ? r.blank : r.missing}>
         {letter}
       </mark>
     ) : (
@@ -98,16 +128,16 @@ export function WordRow({
   });
   const locale =
     entry.variant === "GB"
-      ? "British spelling"
+      ? r.british
       : entry.variant === "US"
-        ? "US spelling"
+        ? r.us
         : entry.variant === "name"
-          ? "Proper name"
+          ? r.name
           : "";
   const evidence = [
-    query && entry.reason !== "Exact clue match" && entry.reason,
+    query && matchReason(code, entry.reason),
     locale,
-    entry.rare && entry.variant !== "name" && "Less common",
+    entry.rare && entry.variant !== "name" && r.rare,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -115,12 +145,12 @@ export function WordRow({
     <div className="word-row">
       <div className="word-body min-w-0">
         <div className="flex flex-wrap gap-x-3 gap-y-1 items-center">
-          <strong className="match-word">
+          <strong className="match-word" lang="en" dir="ltr">
             {featuredWords.includes(word) ? (
               <Link
                 href={"/word/" + word.toLowerCase()}
                 prefetch={false}
-                aria-label={word + " clues and definition"}
+                aria-label={word + " " + r.definition}
               >
                 {text}
               </Link>
@@ -128,15 +158,19 @@ export function WordRow({
               text
             )}
           </strong>
-          <span className="small">{countLetters(word)} letters</span>
+          <span className="small">{letterCount(code, countLetters(word))}</span>
           {query && query.mode !== "finder" && (
             <span className={"tag " + (match === "letters" ? "plain" : "")}>
-              {labels[match]}
+              {matchLabel(match, t)}
             </span>
           )}
         </div>
         {evidence && <p className="evidence">{evidence}</p>}
-        {definition && <p className="definition">{definition}</p>}
+        {definition && (
+          <p className="definition" lang="en" dir="ltr">
+            {definition}
+          </p>
+        )}
       </div>
       <WordActions entry={entry} />
     </div>
@@ -161,6 +195,8 @@ export function Results({
   hints: boolean;
   alternatives?: Alternatives;
 }) {
+  const { code, t } = useTranslation();
+  const r = resultText[code];
   const [length, setLength] = useState("");
   const [hidden, setHidden] = useState(hints);
   const [category, setCategory] = useState("");
@@ -180,13 +216,11 @@ export function Results({
     return w.match === "clue" ? 0 : w.variant === "name" ? 3 : w.rare ? 2 : 1;
   }
   const headings = [
-    "Best clue matches",
-    "Other possible answers",
-    "Less common words",
-    "Proper names",
+    r.top,
+    results.some((entry) => entry.match === "clue") ? r.other : r.possible,
+    r.uncommon,
+    r.names,
   ];
-  if (!results.some((r) => r.match === "clue"))
-    headings[1] = "Possible answers";
   const list = useMemo(() => {
     const rows = results.filter(
       (w) =>
@@ -214,15 +248,19 @@ export function Results({
       <div className="result-head">
         <div>
           <h2 ref={heading} tabIndex={-1} aria-live="polite">
-            {list.length
-              ? list.length.toLocaleString("en-GB") +
-                (list.length === 1 ? " match" : " matches")
-              : "No matches found"}
+            {!list.length
+              ? r.none
+              : t
+                ? t.results + " (" + list.length.toLocaleString(code) + ")"
+                : list.length.toLocaleString("en-GB") +
+                  (list.length === 1 ? " match" : " matches")}
           </h2>
-          <p className="small mt-1">{summary}</p>
+          <p className="small mt-1" dir="auto">
+            {summary}
+          </p>
         </div>
         <button className="text-action" onClick={edit}>
-          <ArrowUp size={17} /> Edit search
+          <ArrowUp size={17} /> {r.edit}
         </button>
       </div>
       {hidden && crossword && results.length > 0 ? (
@@ -238,44 +276,39 @@ export function Results({
               {crossword &&
                 query.clue &&
                 !results.some((w) => w.match === "clue") && (
-                  <p className="small mt-2">
-                    No clue match in our dictionary. These answers fit your
-                    letters.
-                  </p>
+                  <p className="small mt-2">{r.noClue}</p>
                 )}
               {query.mode === "anagram" && query.letters.includes("?") && (
-                <p className="small mt-2">
-                  Underlined letters use your blank tiles.
-                </p>
+                <p className="small mt-2">{r.blanks}</p>
               )}
-              <div className="result-controls flex flex-wrap gap-2 my-4">
+              <div className="result-controls flex flex-wrap gap-2 my-4 [&>select]:max-w-full">
                 {query.mode !== "finder" && (!crossword || query.clue) && (
                   <select
-                    aria-label="Filter by match type"
+                    aria-label={r.byKind}
                     value={kind}
                     onChange={(e) => {
                       setKind(e.target.value);
                       setPage(0);
                     }}
                   >
-                    <option value="">All matches</option>
+                    <option value="">{r.allMatches}</option>
                     {kinds.map((k) => (
                       <option key={k} value={k}>
-                        {labels[k]}
+                        {matchLabel(k, t)}
                       </option>
                     ))}
                   </select>
                 )}
                 {crossword && !query.clue && (
                   <select
-                    aria-label="Filter by word type"
+                    aria-label={r.byType}
                     value={category}
                     onChange={(e) => {
                       setCategory(e.target.value);
                       setPage(0);
                     }}
                   >
-                    <option value="">All word types</option>
+                    <option value="">{r.allTypes}</option>
                     {headings.map(
                       (label, i) =>
                         results.some((w) => group(w) === i) && (
@@ -288,33 +321,35 @@ export function Results({
                 )}
                 {lengths.length > 1 && (
                   <select
-                    aria-label="Filter by word length"
+                    aria-label={t?.length ?? "Filter by word length"}
                     value={length}
                     onChange={(e) => {
                       setLength(e.target.value);
                       setPage(0);
                     }}
                   >
-                    <option value="">All lengths</option>
+                    <option value="">{r.allLengths}</option>
                     {lengths.map((n) => (
                       <option key={n} value={n}>
-                        {n} letters
+                        {letterCount(code, n)}
                       </option>
                     ))}
                   </select>
                 )}
                 <select
-                  aria-label="Sort results"
+                  aria-label={t?.sort ?? "Sort results"}
                   value={sort}
                   onChange={(e) => {
                     setSort(e.target.value);
                     setPage(0);
                   }}
                 >
-                  <option value="">Best matches</option>
-                  <option value="az">A to Z</option>
-                  <option value="za">Z to A</option>
-                  <option value="length">Longest first</option>
+                  <option value="">{t?.best ?? "Best matches"}</option>
+                  <option value="az">{t?.alphabet ?? "A to Z"}</option>
+                  <option value="za">{r.reverse}</option>
+                  <option value="length">
+                    {t?.longest ?? "Longest first"}
+                  </option>
                 </select>
               </div>
             </>
@@ -324,23 +359,26 @@ export function Results({
               <SearchX size={34} aria-hidden="true" />
               <p>
                 {results.length
-                  ? "Try a different length or match type."
+                  ? r.tryFilter
                   : crossword
-                    ? "Check the crossing letters, try a shorter clue or leave a few more tiles blank."
+                    ? r.tryClue
                     : query.mode === "anagram"
-                      ? "Try a different set of letters or allow other word lengths."
-                      : "Remove one of the filters or replace a letter with a question mark."}
+                      ? r.tryRack
+                      : r.tryFinder}
               </p>
             </div>
           )}
           {crossword &&
             (!results.length ||
               (query.clue && !results.some((w) => w.match === "clue"))) && (
-              <SearchHelp
-                query={query}
-                replay={replay}
-                alternatives={alternatives}
-              />
+              <>
+                <SearchHelp
+                  query={query}
+                  replay={replay}
+                  alternatives={alternatives}
+                />
+                {code === "en" && <ClueSuggestion initialClue={query.clue} />}
+              </>
             )}
           {list.slice(page * size, (page + 1) * size).map((entry, i) => (
             <Fragment key={entry.word}>
@@ -360,20 +398,25 @@ export function Results({
             <div className="flex items-center justify-between mt-5 small">
               <button
                 className="icon-button"
-                aria-label="Previous results"
+                aria-label={t?.previous ?? "Previous results"}
                 onClick={() => changePage(page - 1)}
                 disabled={!page}
               >
-                <ChevronLeft />
+                {code === "ar" ? <ChevronRight /> : <ChevronLeft />}
               </button>
-              Page {page + 1} of {Math.ceil(list.length / size)}
+              {r.page
+                .replace("{n}", (page + 1).toLocaleString(code))
+                .replace(
+                  "{total}",
+                  Math.ceil(list.length / size).toLocaleString(code),
+                )}
               <button
                 className="icon-button"
-                aria-label="Next results"
+                aria-label={t?.next ?? "Next results"}
                 onClick={() => changePage(page + 1)}
                 disabled={(page + 1) * size >= list.length}
               >
-                <ChevronRight />
+                {code === "ar" ? <ChevronLeft /> : <ChevronRight />}
               </button>
             </div>
           )}
@@ -392,6 +435,7 @@ export function Results({
 }
 
 export function SavedWords() {
+  const { code, t } = useTranslation();
   const { saved } = useSaved();
   return (
     <div className="panel results">
@@ -400,9 +444,16 @@ export function SavedWords() {
       ) : (
         <div className="empty">
           <Bookmark size={36} />
-          <p>Tap the bookmark beside a result to save it here.</p>
-          <Link href="/crossword-solver" className="primary">
-            Find a word
+          <p>
+            {t?.empty ?? "Tap the bookmark beside a result to save it here."}
+          </p>
+          <Link
+            href={
+              code === "en" ? "/crossword-solver" : routeFor(code, "crossword")
+            }
+            className="primary"
+          >
+            {t?.submit ?? "Find a word"}
           </Link>
         </div>
       )}

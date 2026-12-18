@@ -1,9 +1,10 @@
+import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 
 // This runs after Next has named all client chunks, including the search workers.
 // Only public, anonymous resources belong in the opt-in download.
 const buildId = readFileSync(".next/BUILD_ID", "utf8").trim();
-const assets = readdirSync(".next/static", {
+const chunks = readdirSync(".next/static", {
   recursive: true,
   withFileTypes: true,
 })
@@ -20,6 +21,7 @@ const pages = [
   "/",
   "/tools",
   "/crossword-solver",
+  "/crossword-clues",
   "/crossword-solver/missing-letters",
   "/anagram-solver",
   "/word-unscrambler",
@@ -38,33 +40,69 @@ const pages = [
   "/privacy",
   "/cookies",
 ];
-const dictionary = readdirSync("public/dictionary").map(
-  (name) => "/dictionary/" + name,
+// Localised pages use the same English workers and dictionary.
+const translated = readdirSync("lib/i18n/messages").filter((name) =>
+  /^[a-z]{2}(?:-[a-z]{4})?\.ts$/.test(name),
 );
-const paths = [
-  ...assets,
-  ...pages,
-  ...dictionary,
+for (const file of translated) {
+  const prefix = "/" + file.slice(0, -3);
+  for (const path of [
+    "",
+    "/anagram-solver",
+    "/word-finder",
+    "/daily-crossword",
+    "/saved-words",
+  ])
+    pages.push(prefix + path);
+}
+const publicFiles = [
+  ...readdirSync("public/dictionary/clues")
+    .filter((file) => file.endsWith(".json.gz"))
+    .sort()
+    .map((file) => "/dictionary/clues/" + file),
+  ...Array.from({ length: 19 }, (_, i) => `/dictionary/${i + 2}.json`),
+  "/dictionary/phrases.json",
+  "/dictionary/SCOWL.txt",
+  "/dictionary/WordNet.txt",
   "/quick-crossword-solver-192.png",
   "/quick-crossword-solver-512.png",
-  "/manifest.webmanifest",
-  "/icon.svg",
-  "/favicon.ico",
   "/extra/rhymes.json",
   "/extra/CMUdict.txt",
 ];
-if (!assets.length || !paths.includes("/dictionary/phrases.json"))
-  throw Error("Offline assets missing");
+if (!chunks.length) throw Error("Offline assets missing");
+
+// Pin the bytes of files served directly from disk. Next renders the HTML
+// and metadata routes, so their responses are checked at download time.
+function integrity(filename) {
+  return (
+    "sha256-" +
+    createHash("sha256").update(readFileSync(filename)).digest("base64")
+  );
+}
+const assets = {
+  "/manifest.webmanifest": "",
+  "/icon.svg": "",
+  "/favicon.ico": "",
+};
+for (const path of chunks)
+  assets[path] = integrity(path.replace("/_next/", ".next/"));
+for (const path of publicFiles) assets[path] = integrity("public" + path);
+
 const source = readFileSync("scripts/worker.js", "utf8");
+const manifest = `const PAGES=${JSON.stringify(pages)}, ASSETS=${JSON.stringify(assets)};\n`;
+// An updated worker must never install over the active cache, even on a
+// rebuild with the same Next build ID.
+const revision = createHash("sha256")
+  .update(buildId)
+  .update(manifest)
+  .update(source)
+  .digest("hex");
 writeFileSync(
   "public/sw.js",
-  "const CACHE=" +
-    JSON.stringify("cluefold-offline-" + buildId) +
-    ", PATHS=" +
-    JSON.stringify(paths) +
-    ";\n" +
-    source,
+  `const CACHE="cluefold-offline-${revision}";\n` + manifest + source,
 );
 console.log(
-  "Prepared optional offline download with " + paths.length + " public files.",
+  "Prepared optional offline download with " +
+    (pages.length + Object.keys(assets).length) +
+    " public files.",
 );

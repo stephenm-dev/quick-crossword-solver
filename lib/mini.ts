@@ -1,8 +1,11 @@
 import { brand } from "./brand";
-import { puzzles } from "./puzzles";
+import { editions } from "./puzzles";
 import { extraClues, miniGrids } from "./mini-grids";
 
-const clues = new Map(puzzles.map(([answer, clue]) => [answer, clue]));
+// Freeze the original clue choices, including the Mini-specific alternatives.
+const clues = new Map(
+  editions[0].entries.map(([answer, clue]) => [answer, clue]),
+);
 export const miniSlots = [
   { number: 1, direction: "Across", cells: [0, 1, 2, 3, 4] },
   { number: 4, direction: "Across", cells: [10, 11, 12, 13, 14] },

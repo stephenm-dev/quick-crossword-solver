@@ -10,7 +10,12 @@ self.onmessage = async ({
     const results = await searchWords(query, locale);
     const alternatives: { pattern: string; index: number }[] = [];
     // Try releasing one crossing at a time. Every retry uses the same cached length.
-    if (query.mode === "crossword" && query.pattern && !results.length) {
+    if (
+      query.mode === "crossword" &&
+      typeof query.pattern === "string" &&
+      /^[A-Z?]{2,20}$/.test(query.pattern) &&
+      !results.length
+    ) {
       const letters = query.pattern;
       for (let i = 0; i < letters.length && alternatives.length < 3; i++) {
         if (!/[A-Z]/.test(letters[i])) continue;

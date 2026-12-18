@@ -1,4 +1,6 @@
 "use client";
+import { clueTranslation, useTranslation } from "@/components/i18n/Translation";
+import { fieldCopy, letterCount } from "@/lib/i18n/fields";
 import { useState, useRef, useEffect } from "react";
 import {
   History,
@@ -14,6 +16,7 @@ import { CrosswordFields } from "./CrosswordFields";
 import { AnagramFields, LengthFilter } from "./AnagramFields";
 import { crosswordLayout } from "@/lib/solve-help";
 import { takeAnagram } from "@/lib/handoff";
+import { takeSearch, trackSearch } from "@/lib/i18n/switch";
 import { useDraft } from "@/lib/preferences";
 import { Results } from "./Results";
 import { AdSlot } from "./AdSlot";
@@ -34,17 +37,23 @@ const samples: Record<SearchQuery["mode"], SearchQuery[]> = {
     { mode: "finder", pattern: "C?L?U?" },
   ],
 };
-function describe(q: SearchQuery, example = false) {
+function describeQuery(
+  q: SearchQuery,
+  { code, t, clues }: ReturnType<typeof useTranslation>,
+  example = false,
+) {
+  const f = fieldCopy(code);
   if (q.mode === "crossword")
     return example
       ? q.clue?.includes("(")
         ? q.clue
         : q.clue + " (" + q.pattern?.length + ")"
       : [
+          clueTranslation(clues, q.clue),
           q.clue,
           q.enumeration,
           q.pattern ||
-            (!q.clue?.endsWith(")") && q.length && q.length + " letters"),
+            (!q.clue?.endsWith(")") && q.length && letterCount(code, q.length)),
         ]
           .filter(Boolean)
           .join(" · ");
@@ -57,13 +66,13 @@ function describe(q: SearchQuery, example = false) {
     q.pattern,
     q.startsWith && q.startsWith + "…",
     q.endsWith && "…" + q.endsWith,
-    q.double && "Double letters",
-    q.noVowels && "No vowels",
+    q.double && (f?.double ?? "Double letters"),
+    q.noVowels && (f?.noVowels ?? "No vowels"),
     q.contains && "…" + q.contains + "…",
-    q.required && "with " + q.required,
-    q.optional && "using " + q.optional,
-    q.excludes && "without " + q.excludes,
-    q.length && q.length + " letters",
+    q.required && (t?.required ?? "with") + " " + q.required,
+    q.optional && (t?.available ?? "using") + " " + q.optional,
+    q.excludes && (t?.excludes ?? "without") + " " + q.excludes,
+    q.length && letterCount(code, q.length),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -93,6 +102,20 @@ export function Solver({
   rememberDraft?: boolean;
 }) {
   const { mode } = initial;
+  const language = useTranslation();
+  const { code, t } = language;
+  const f = fieldCopy(code);
+  const describe = (q: SearchQuery, example = false) =>
+    describeQuery(q, language, example);
+  const labels = {
+    startsWith: t?.starts,
+    endsWith: t?.ends,
+    contains: t?.contains,
+    excludes: t?.excludes,
+    pattern: f?.pattern,
+    required: t?.required,
+    optional: t?.available,
+  };
   const [query, setQuery] = useState(initial);
   const [locale] = useSpelling();
   const [hints, setHints] = useState(false);
@@ -101,11 +124,20 @@ export function Solver({
   const [hideDraft, setHideDraft] = useState(false);
   const unscramble = initial.mode === "anagram" && initial.includeOriginal;
   useEffect(() => {
-    if (mode !== "anagram" || !rememberDraft || unscramble) return;
+    if (!rememberDraft) return;
     // Delay consumption until mount is committed, even in development Strict Mode.
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
+      const translated = takeSearch(location.pathname, mode);
+      if (translated) {
+        setQuery(translated.query);
+        setHideDraft(true);
+        setHints(translated.hints);
+        if (translated.submitted) run(translated.query, true);
+        return;
+      }
+      if (mode !== "anagram" || unscramble) return;
       const next = takeAnagram();
       if (!next) return;
       setQuery(next);
@@ -123,6 +155,10 @@ export function Solver({
     alternatives?: { pattern: string; index: number }[];
   } | null>(null);
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!rememberDraft || query === initial) return;
+    return trackSearch({ query, submitted: !!completed || busy, hints });
+  }, [query, completed, busy, hints, rememberDraft, initial]);
   const [error, setError] = useState("");
   const target = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -156,14 +192,16 @@ export function Solver({
     setCompleted(null);
     setQuery(q);
   }
-  function run(input: SearchQuery) {
+  function run(input: SearchQuery, restoring = false) {
     const q = { ...input };
     if (q.mode === "crossword") {
       const layout = crosswordLayout(q);
       if (layout.error || layout.conflict || (q.enumeration && !layout.length))
         return setError(
-          layout.error ??
-            "Check the lengths and crossing letters before searching.",
+          layout.error
+            ? (f?.invalidLength ?? layout.error)
+            : (f?.checkLength ??
+                "Check the lengths and crossing letters before searching."),
         );
       q.clue = q.clue?.trim() || undefined;
       q.length = layout.length ?? q.length;
@@ -171,16 +209,20 @@ export function Solver({
         q.pattern = undefined;
         if (!q.clue && !q.length)
           return setError(
-            "Enter a clue, add a known letter or choose an answer length.",
+            t?.invalid ??
+              "Enter a clue, add a known letter or choose an answer length.",
           );
       }
     } else if (q.mode === "anagram") {
       q.letters = q.letters.replaceAll(" ", "").toUpperCase();
       if (!/^[A-Z?]{2,20}$/.test(q.letters) || q.letters.split("?").length > 3)
-        return setError("Enter 2 to 20 letters, with at most two blanks.");
+        return setError(
+          f?.invalidRack ?? "Enter 2 to 20 letters, with at most two blanks.",
+        );
       if ((q.pattern?.length ?? q.length ?? 0) > q.letters.length)
         return setError(
-          "The answer needs more letters than you supplied. Add letters or a blank.",
+          f?.need ??
+            "The answer needs more letters than you supplied. Add letters or a blank.",
         );
       if (unscramble) q.includeOriginal = true;
       else delete q.includeOriginal;
@@ -191,13 +233,16 @@ export function Solver({
         !q.noVowels &&
         !finderFields.some(([k]) => q[k])
       )
-        return setError("Enter some letters or choose a word length.");
+        return setError(
+          f?.noFilters ?? "Enter some letters or choose a word length.",
+        );
       if (
         q.pattern &&
         (q.pattern.length < 2 || (q.length && q.pattern.length !== q.length))
       )
         return setError(
-          "Use one character per letter in your pattern, including question marks. Check the word length.",
+          f?.invalidPattern ??
+            "Use one character per letter in your pattern, including question marks. Check the word length.",
         );
     }
     const id = ++counter.current;
@@ -211,7 +256,8 @@ export function Solver({
       if (id !== counter.current) return;
       setBusy(false);
       setError(
-        "The dictionary could not load. Check your connection and try again.",
+        t?.error ??
+          "The dictionary could not load. Check your connection and try again.",
       );
     }
     try {
@@ -229,12 +275,19 @@ export function Solver({
           id,
           alternatives: data.alternatives,
         });
+        if (restoring) return;
         if (rememberDraft) saveDraft();
         if (rememberSearches()) record(q);
         recordSearch({
           mode,
           ms: performance.now() - start,
           count: data.results.length,
+          clueMatches:
+            q.mode === "crossword" && q.clue
+              ? data.results.filter(
+                  (result: WordResult) => result.match === "clue",
+                ).length
+              : undefined,
         });
       };
       w.onerror = failed;
@@ -261,11 +314,11 @@ export function Solver({
         <div className="resume panel">
           <button className="text-action" onClick={() => update(draft)}>
             <History size={17} />
-            Continue solving
+            {f?.resume ?? "Continue solving"}
           </button>
           <span className="small">{describe(draft)}</span>
           <button className="text-action" onClick={() => saveDraft()}>
-            Discard
+            {f?.discard ?? "Discard"}
           </button>
         </div>
       )}
@@ -274,11 +327,12 @@ export function Solver({
         ref={form}
         className="panel solver"
         aria-label={
-          mode === "crossword"
+          t?.[mode] ??
+          (mode === "crossword"
             ? "Crossword solver"
             : mode === "anagram"
               ? "Anagram solver"
-              : "Word finder"
+              : "Word finder")
         }
         onSubmit={(e) => {
           e.preventDefault();
@@ -301,12 +355,14 @@ export function Solver({
               <div className="grid sm:grid-cols-2 gap-4">
                 {finderFields.map(([key, label, sample]) => (
                   <label className="field" key={key}>
-                    {label}
+                    {labels[key] ?? label}
                     <input
+                      lang="en"
+                      dir="ltr"
                       className="control"
                       maxLength={20}
                       value={query[key] || ""}
-                      placeholder={"e.g. " + sample}
+                      placeholder={t ? sample : "e.g. " + sample}
                       onChange={(e) =>
                         update({
                           ...query,
@@ -335,7 +391,7 @@ export function Solver({
                       update({ ...query, double: e.target.checked })
                     }
                   />
-                  Double letters
+                  {f?.double ?? "Double letters"}
                 </label>
                 <label className="hint-switch">
                   <input
@@ -345,13 +401,12 @@ export function Solver({
                       update({ ...query, noVowels: e.target.checked })
                     }
                   />
-                  No vowels (A E I O U)
+                  {f?.noVowels ?? "No vowels"} (A E I O U)
                 </label>
               </div>
               <p className="small mt-2">
-                Use ? for each unknown in a pattern. Required letters must all
-                appear. Adding optional letters limits the word to your combined
-                supply of letters.
+                {f?.finderTip ??
+                  "Use ? for each unknown in a pattern. Required letters must all appear. Adding optional letters limits the word to your combined supply of letters."}
               </p>
             </>
           )}
@@ -364,18 +419,19 @@ export function Solver({
             <button className="primary" disabled={busy} type="submit">
               {busy ? (
                 <>
-                  <LoaderCircle size={20} className="animate-spin" /> Searching…
+                  <LoaderCircle size={20} className="animate-spin" />{" "}
+                  {t?.loading ?? "Searching…"}
                 </>
               ) : (
                 <>
                   <Search size={21} strokeWidth={2.5} />
                   {mode === "crossword"
-                    ? "Find Answers"
+                    ? (f?.answers ?? "Find Answers")
                     : mode === "anagram"
                       ? unscramble
-                        ? "Unscramble"
-                        : "Find Anagrams"
-                      : "Find Words"}
+                        ? (f?.unscramble ?? "Unscramble")
+                        : (f?.anagrams ?? "Find Anagrams")
+                      : (t?.submit ?? "Find Words")}
                 </>
               )}
             </button>
@@ -388,20 +444,39 @@ export function Solver({
                 update(initial);
               }}
             >
-              <RotateCcw size={18} /> Reset
+              <RotateCcw size={18} /> {t?.reset ?? "Reset"}
             </button>
           </div>
         </div>
         <div className="examples">
           <span>
             <Lightbulb size={18} />
-            Try an example
+            {t?.examples ?? "Try an example"}
           </span>
-          {samples[mode].map((q, i) => (
-            <button type="button" key={i} onClick={() => replay(q)}>
-              {describe(q, true)}
-            </button>
-          ))}
+          {samples[mode].map((q, i) => {
+            const translated =
+              q.mode === "crossword" && clueTranslation(language.clues, q.clue);
+            return (
+              <button
+                type="button"
+                key={i}
+                lang={mode === "finder" || translated ? undefined : "en"}
+                dir={translated ? undefined : "ltr"}
+                onClick={() => replay(q)}
+              >
+                {translated ? (
+                  <>
+                    {translated}
+                    <small lang="en" dir="ltr">
+                      {describe(q, true)}
+                    </small>
+                  </>
+                ) : (
+                  describe(q, true)
+                )}
+              </button>
+            );
+          })}
         </div>
       </form>
       <AdSlot placement="below-solver" />
@@ -421,17 +496,17 @@ export function Solver({
       {!!searches.length && (
         <details className="history">
           <summary>
-            <History size={17} /> Recent searches
+            <History size={17} /> {t?.recent ?? "Recent searches"}
           </summary>
           <div className="flex gap-2 flex-wrap">
             {searches.map((q, i) => (
-              <button key={i} onClick={() => replay(q)}>
+              <button key={i} dir="auto" onClick={() => replay(q)}>
                 {describe(q)}
               </button>
             ))}
           </div>
           <button onClick={clearHistory} className="text-action">
-            Clear all search history
+            {t?.forget ?? "Clear all search history"}
           </button>
         </details>
       )}

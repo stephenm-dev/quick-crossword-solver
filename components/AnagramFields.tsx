@@ -1,4 +1,6 @@
 "use client";
+import { useTranslation } from "@/components/i18n/Translation";
+import { fieldCopy, letterCount } from "@/lib/i18n/fields";
 import { Plus } from "lucide-react";
 import type { SearchQuery } from "@/lib/engine";
 import { LetterTiles } from "./LetterTiles";
@@ -11,18 +13,19 @@ export function LengthFilter({
   length?: number;
   set: (n?: number) => void;
 }) {
+  const { code, t } = useTranslation();
   return (
     <label className="field">
-      Word length
+      {t?.length ?? "Word length"}
       <select
         className="control"
         value={length || ""}
         onChange={(e) => set(+e.target.value || undefined)}
       >
-        <option value="">Any length</option>
+        <option value="">{t?.any ?? "Any length"}</option>
         {Array.from({ length: 19 }, (_, i) => (
           <option key={i} value={i + 2}>
-            {i + 2} letters
+            {letterCount(code, i + 2)}
           </option>
         ))}
       </select>
@@ -37,6 +40,8 @@ export function AnagramFields({
   query: Anagram;
   set: (q: Anagram) => void;
 }) {
+  const { code, t } = useTranslation();
+  const f = fieldCopy(code);
   const count = q.letters.replaceAll(" ", "").length;
   function resize(length?: number) {
     set({
@@ -52,7 +57,7 @@ export function AnagramFields({
     <>
       <div className="rack-label">
         <label className="field" htmlFor="rack">
-          Scrambled letters
+          {t?.letters ?? "Scrambled letters"}
         </label>
         <button
           className="text-action"
@@ -64,14 +69,16 @@ export function AnagramFields({
           }
           onClick={() => set({ ...q, letters: q.letters + "?" })}
         >
-          <Plus size={17} /> Add blank
+          <Plus size={17} /> {f?.blank ?? "Add blank"}
         </button>
       </div>
       <input
         id="rack"
+        lang="en"
+        dir="ltr"
         className="control tracking-wider"
         maxLength={30}
-        placeholder="e.g. LISTEN"
+        placeholder={t ? "LISTEN" : "e.g. LISTEN"}
         spellCheck={false}
         value={q.letters}
         onChange={(e) =>
@@ -82,8 +89,8 @@ export function AnagramFields({
         }
       />
       <p className="small my-4">
-        Use up to two question marks for blank tiles. Each blank stands for one
-        letter.
+        {f?.blankTip ??
+          "Use up to two question marks for blank tiles. Each blank stands for one letter."}
       </p>
       <LengthFilter length={q.length} set={resize} />
       <button
@@ -98,19 +105,22 @@ export function AnagramFields({
           }
         }}
       >
-        {q.pattern ? "Remove crossing letters" : "Add crossing letters"}
+        {q.pattern
+          ? (f?.removeCross ?? "Remove crossing letters")
+          : (f?.addCross ?? "Add crossing letters")}
       </button>
       {q.pattern && (
         <>
           <LetterTiles
             value={q.pattern}
-            label="Anagram crossing letters"
+            label={f?.cross ?? "Anagram crossing letters"}
             onChange={(pattern) =>
               set({ ...q, pattern, length: pattern.length })
             }
           />
           <p className="tile-tip">
-            These positions must match letters from your rack.
+            {f?.crossTip ??
+              "These positions must match letters from your rack."}
           </p>
         </>
       )}

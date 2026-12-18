@@ -1,6 +1,7 @@
-import { brand, domain } from "./brand";
+import { brand, domain, siteOrigin } from "./brand";
+import { languageAlternates, pageLanguage, routeFor } from "./i18n/locales";
 import type { Metadata } from "next";
-export const site = new URL(
+export const site = siteOrigin(
   process.env.NEXT_PUBLIC_SITE_URL || `https://${domain}`,
 );
 export const absolute = (path: string) => new URL(path, site).href;
@@ -11,10 +12,15 @@ export function meta(
   description: string,
   noindex = false,
 ): Metadata {
+  const { tool } = pageLanguage(path);
   return {
-    title,
+    title: title.includes(brand) ? title : title + " | " + brand,
     description,
-    alternates: { canonical: path },
+    alternates: {
+      canonical: path,
+      languages:
+        routeFor("en", tool) === path ? languageAlternates(tool) : undefined,
+    },
     openGraph: {
       type: "website",
       siteName: brand,

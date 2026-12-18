@@ -2,9 +2,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import suggestions from "../data/related.json";
-import phrases from "../data/phrases.json";
 import {
   editorial,
+  phraseClues,
   frequencyRank,
   lengths,
   type DictionaryRow,
@@ -54,13 +54,8 @@ export function getDefinition(word: string) {
 }
 
 export function getClues(word: string) {
-  if (/[ -]/.test(word)) {
-    const key = word.toUpperCase();
-    return Object.hasOwn(phrases, key)
-      ? phrases[key as keyof typeof phrases].slice()
-      : [];
-  }
-  return editorial.get(word.toUpperCase())?.slice() ?? [];
+  const source = /[ -]/.test(word) ? phraseClues : editorial;
+  return source.get(word.toUpperCase())?.slice() ?? [];
 }
 
 export function getRelatedWords(word: string) {

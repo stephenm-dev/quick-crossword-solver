@@ -88,6 +88,15 @@ test("paste resizes a pattern, reset, clue-only search, error and recovery", asy
   const submit = page.getByRole("button", { name: "Find Answers" });
   await tiles.first().evaluate((element) => {
     const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", "A".repeat(1024));
+    element.dispatchEvent(
+      new ClipboardEvent("paste", { bubbles: true, clipboardData }),
+    );
+  });
+  await expect(tiles).toHaveCount(6);
+  await expect(tiles.first()).toHaveValue("");
+  await tiles.first().evaluate((element) => {
+    const clipboardData = new DataTransfer();
     clipboardData.setData("text/plain", "a_?le");
     element.dispatchEvent(
       new ClipboardEvent("paste", { bubbles: true, clipboardData }),

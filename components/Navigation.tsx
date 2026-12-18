@@ -6,6 +6,9 @@ import { useEffect, useRef, useState } from "react";
 import { usePreference, useSpelling } from "@/lib/preferences";
 import { ReadingSettings } from "./ReadingSettings";
 import { Brand } from "./Art";
+import { LanguagePicker } from "./i18n/LanguagePicker";
+import { pageLanguage, routeFor, tools } from "@/lib/i18n/locales";
+import { useTranslation } from "./i18n/Translation";
 
 const links = [
   ["/crossword-solver", "Crossword Solver"],
@@ -16,7 +19,12 @@ const links = [
   ["/saved-words", "Saved Words"],
 ];
 export function Navigation() {
+  const { t } = useTranslation();
   const path = usePathname();
+  const { code, tool } = pageLanguage(path);
+  const currentLinks = t
+    ? tools.map((mode) => [routeFor(code, mode), t[mode]])
+    : links;
   const [theme, setTheme] = usePreference("theme", "light");
   const [open, setOpen] = useState(false);
   const mast = useRef<HTMLElement>(null);
@@ -51,9 +59,11 @@ export function Navigation() {
       }}
     >
       <div className="wrap topbar">
-        <Brand />
+        <Brand href={routeFor(code, "crossword")} />
         <button
-          aria-label={open ? "Close menu" : "Open menu"}
+          aria-label={
+            open ? (t?.close ?? "Close menu") : (t?.menu ?? "Open menu")
+          }
           aria-controls="navlinks"
           aria-expanded={open}
           className="menu-icon icon-button"
@@ -62,30 +72,45 @@ export function Navigation() {
         >
           {open ? <X /> : <Menu />}
         </button>
-        <nav id="navlinks" className={open ? "expanded" : ""} aria-label="Main">
-          {links.map(([href, title], i) => (
+        <nav
+          id="navlinks"
+          className={open ? "expanded" : ""}
+          aria-label={t?.menu ?? "Main"}
+        >
+          {currentLinks.map(([href, title], i) => (
             <Link
               key={href}
               href={href}
               aria-current={
-                path.startsWith(href) || (!i && path === "/")
+                path === href ||
+                (!t && (path.startsWith(href) || (!i && path === "/")))
                   ? "page"
                   : undefined
               }
               onClick={() => setOpen(false)}
             >
-              {href === "/saved-words" && <Bookmark size={19} />} {title}
+              {href.endsWith("/saved-words") && <Bookmark size={19} />} {title}
             </Link>
           ))}
           <div className="mobile-spelling">
             <Spelling />
           </div>
         </nav>
+        <LanguagePicker
+          code={code}
+          tool={tool}
+          label={t?.language ?? "Language"}
+          close={t?.close ?? "Close"}
+        />
         <ReadingSettings />
         <button
           type="button"
           className="theme-toggle icon-button"
-          aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+          aria-label={
+            dark
+              ? (t?.light ?? "Switch to light mode")
+              : (t?.dark ?? "Switch to dark mode")
+          }
           onClick={() => setTheme(dark ? "light" : "dark")}
         >
           {dark ? <Sun size={21} /> : <Moon size={21} />}
@@ -96,19 +121,20 @@ export function Navigation() {
 }
 
 export function Spelling() {
+  const { t } = useTranslation();
   const [locale, setLocale] = useSpelling();
   return (
     <label className="spelling">
       <span aria-hidden="true">{locale === "en-US" ? "🇺🇸" : "🇬🇧"}</span>
       <select
-        aria-label="English spelling"
+        aria-label={t?.spelling ?? "English spelling"}
         value={locale}
         onChange={(event) =>
           setLocale(event.target.value === "en-US" ? "en-US" : "en-GB")
         }
       >
-        <option value="en-GB">British English</option>
-        <option value="en-US">American English</option>
+        <option value="en-GB">{t?.british ?? "British English"}</option>
+        <option value="en-US">{t?.american ?? "American English"}</option>
       </select>
       <ChevronDown size={16} aria-hidden="true" />
     </label>

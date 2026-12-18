@@ -13,6 +13,17 @@ test("disabled by default, rejects invalid limits", async () => {
   );
 });
 
+test("raw input limits apply before normalisation and quota use", async () => {
+  const suggest = createClueService(async () => ["BLUE"], { dailyLimit: 1 });
+  await assert.rejects(suggest({ clue: "sky".padEnd(201) }), RangeError);
+  await assert.rejects(
+    suggest({ clue: "sky", pattern: "?".repeat(21) }),
+    RangeError,
+  );
+  await assert.rejects(suggest({ clue: "   " }), RangeError);
+  assert.deepEqual(await suggest({ clue: "sky".padEnd(200) }), ["BLUE"]);
+});
+
 test("deduplicates concurrent requests and filters malformed or incompatible suggestions", async () => {
   let calls = 0;
   const suggest = createClueService(

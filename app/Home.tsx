@@ -4,8 +4,8 @@ import { absolute, meta } from "@/lib/seo";
 
 export const metadata = meta(
   "/",
-  `${brand} – UK Clues & Missing Letters`,
-  "Solve a crossword clue with known letters or a pattern, unscramble anagrams and try a daily puzzle. Free to use, with British English first.",
+  `${brand} – Crossword Clues & Missing Letters`,
+  "Solve a crossword clue with known letters or a pattern, unscramble anagrams and try a daily puzzle. Use the English solver with instructions in ten languages.",
 );
 
 export default function Home() {
@@ -42,7 +42,7 @@ export default function Home() {
           ],
           [
             "How do I change the spelling preference?",
-            "British English is selected by default. Choose American English in the language menu to change which spellings are prioritised. Both spellings can appear in results.",
+            "Choose British or American English to prioritise those spellings. Use the globe to translate the controls and instructions. All clues and answers stay in English.",
           ],
           [
             "Where are my words saved?",

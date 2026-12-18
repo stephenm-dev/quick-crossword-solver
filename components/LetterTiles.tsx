@@ -1,5 +1,6 @@
 "use client";
 import { useRef } from "react";
+import { useTranslation } from "./i18n/Translation";
 
 type Props = {
   value: string;
@@ -25,6 +26,7 @@ export function LetterTiles({
   invalid,
   label = "Known letters",
 }: Props) {
+  const { t } = useTranslation();
   const group = useRef<HTMLDivElement>(null);
   function move(index: number, step = 1) {
     while (locked.includes(index)) index += step;
@@ -33,6 +35,8 @@ export function LetterTiles({
     el?.select();
   }
   function input(at: number, text: string, paste = false) {
+    // Even 20 letters with printed separators fit comfortably in this bound.
+    if (text.length > 128) return;
     if (paste && groups && groups.length > 1) {
       const parts = text.trim().split(/[ -]+/);
       if (
@@ -75,7 +79,14 @@ export function LetterTiles({
     <input
       key={i}
       type="text"
-      aria-label={label + " " + (i + 1) + " of " + value.length}
+      autoCorrect="off"
+      aria-label={
+        (t && label === "Known letters" ? t.known : label) +
+        " " +
+        (i + 1) +
+        (t ? " / " : " of ") +
+        value.length
+      }
       value={letter === "?" ? "" : letter}
       disabled={disabled}
       readOnly={locked.includes(i)}
@@ -132,7 +143,8 @@ export function LetterTiles({
     <div
       ref={group}
       role="group"
-      aria-label={label}
+      dir="ltr"
+      aria-label={t && label === "Known letters" ? t.known : label}
       className={`letter-tiles ${compact ? "compact-tiles" : ""}`}
       data-count={value.length}
     >
@@ -144,7 +156,11 @@ export function LetterTiles({
                 className="tile-group"
                 key={index}
                 role="group"
-                aria-label={"Word " + (index + 1) + ", " + n + " letters"}
+                aria-label={
+                  t
+                    ? index + 1 + " (" + n + ")"
+                    : "Word " + (index + 1) + ", " + n + " letters"
+                }
               >
                 {index > 0 && breaks?.[index - 1] === "-" && (
                   <span aria-hidden="true">-</span>

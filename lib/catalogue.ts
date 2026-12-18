@@ -1,3 +1,4 @@
+import { localSlugs } from "./i18n/locales";
 import { brand } from "./brand";
 import { cluePages, extraTools, activities, collections } from "./directory";
 import type { SearchQuery } from "./engine";
@@ -204,6 +205,7 @@ export const tools = {
 } as const;
 export type ToolKey = keyof typeof tools;
 export const staticSlugs = [
+  ...localSlugs,
   ...Object.keys(tools),
   ...Object.keys(extraTools),
   ...Object.keys(activities),

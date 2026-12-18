@@ -11,6 +11,7 @@ next-env.d.ts
 playwright-report/
 test-results/
 __pycache__/
+.clue-data/
 
 cluefold-source.zip
 quick-crossword-solver-source.zip

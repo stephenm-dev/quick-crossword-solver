@@ -1,4 +1,7 @@
 "use client";
+import { useTranslation } from "@/components/i18n/Translation";
+import { ClueTranslation } from "./i18n/ClueTranslation";
+import { fieldCopy } from "@/lib/i18n/fields";
 import { useState } from "react";
 import { Eraser, Minus, Plus } from "lucide-react";
 import type { SearchQuery } from "@/lib/engine";
@@ -17,6 +20,8 @@ export function CrosswordFields({
   hints: boolean;
   onHints: (next: boolean) => void;
 }) {
+  const { code, t } = useTranslation();
+  const f = fieldCopy(code);
   const [custom, setCustom] = useState(false);
   const { length, groups, conflict, clue, enumeration } = crosswordLayout(q);
   const pattern = q.pattern || "?".repeat(length ?? q.length ?? 6);
@@ -43,10 +48,13 @@ export function CrosswordFields({
       <div className="cross-fields">
         <label className="field">
           <span>
-            Crossword clue <span className="optional">(optional)</span>
+            {t?.clue ?? "Crossword clue"}{" "}
+            <span className="optional">({t?.optional ?? "optional"})</span>
           </span>
           <input
             className="control"
+            lang="en"
+            dir="ltr"
             maxLength={140}
             value={q.clue || ""}
             onChange={(e) => {
@@ -57,15 +65,19 @@ export function CrosswordFields({
               }
               set(next);
             }}
-            placeholder="e.g. Shade or hue (6)"
+            placeholder={
+              t
+                ? `Shade or hue (6) · ${t.exampleShade}`
+                : "e.g. Shade or hue (6)"
+            }
           />
         </label>
         <div className="field">
-          <span id="length-label">Answer length</span>
-          <div className="stepper">
+          <span id="length-label">{t?.length ?? "Answer length"}</span>
+          <div className="stepper" dir="ltr">
             <button
               type="button"
-              aria-label="Decrease answer length"
+              aria-label={t?.lengthMinus ?? "Decrease answer length"}
               disabled={n <= 2}
               onClick={() => resize(n - 1)}
             >
@@ -79,7 +91,7 @@ export function CrosswordFields({
                 onChange={(e) => resize(+e.target.value)}
               >
                 <option value="" hidden>
-                  {n} tiles (any length for a clue)
+                  {t ? `${n} (${t.any})` : `${n} tiles (any length for a clue)`}
                 </option>
                 {Array.from({ length: 19 }, (_, i) => (
                   <option key={i} value={i + 2}>
@@ -90,7 +102,7 @@ export function CrosswordFields({
             </label>
             <button
               type="button"
-              aria-label="Increase answer length"
+              aria-label={t?.lengthPlus ?? "Increase answer length"}
               disabled={n >= 20}
               onClick={() => resize(n + 1)}
             >
@@ -99,17 +111,20 @@ export function CrosswordFields({
           </div>
         </div>
       </div>
+      {t && clue && <ClueTranslation text={clue} />}
       <div className="known">
         <div className="flex flex-wrap items-center justify-between gap-x-2">
-          <span className="form-label">Known letters</span>
-          <div className="flex items-center gap-4">
+          <span className="form-label">{t?.known ?? "Known letters"}</span>
+          <div className="flex flex-wrap items-center gap-4">
             <button
               type="button"
               className="text-action"
               aria-expanded={custom || multipart}
               onClick={split}
             >
-              {custom || multipart ? "Single word" : "Split words"}
+              {custom || multipart
+                ? (f?.single ?? "Single word")
+                : (f?.split ?? "Split words")}
             </button>
             <button
               className="text-action"
@@ -118,16 +133,18 @@ export function CrosswordFields({
                 set({ ...q, pattern: undefined, length: length ?? n })
               }
             >
-              <Eraser size={16} /> Clear
+              <Eraser size={16} /> {t?.clear ?? "Clear"}
             </button>
           </div>
         </div>
         {(custom || q.enumeration) && (
           <label className="small split-word">
-            Word lengths
+            {f?.lengths ?? "Word lengths"}
             <input
               className="control"
-              placeholder="3,5 or 6-2-3"
+              lang="en"
+              dir="ltr"
+              placeholder={t ? "3,5 / 6-2-3" : "3,5 or 6-2-3"}
               maxLength={39}
               value={q.enumeration ?? ""}
               onChange={(e) => {
@@ -145,15 +162,16 @@ export function CrosswordFields({
         )}
         {conflict && (
           <div role="alert" className="conflict">
-            The clue asks for {length} letters. Your pattern has {n}.
+            {f?.conflict(length ?? n, n) ??
+              `The clue asks for ${length} letters. Your pattern has ${n}.`}
             <button
               type="button"
               onClick={() => set({ ...q, length, pattern: undefined })}
             >
-              Use clue length and clear letters
+              {f?.useLength ?? "Use clue length and clear letters"}
             </button>
             <button type="button" onClick={() => resize(n)}>
-              Keep my letters
+              {f?.keep ?? "Keep my letters"}
             </button>
           </div>
         )}
@@ -168,11 +186,15 @@ export function CrosswordFields({
         <div className="tip-row">
           <div className="tile-tip">
             {multipart ? (
+              (f?.divided(enumeration ?? "") ??
               "Answer split into " +
-              enumeration +
-              ". Leave unknown tiles blank."
+                enumeration +
+                ". Leave unknown tiles blank.")
             ) : q.clue?.trim() && !q.length && !q.pattern && !length ? (
-              "Searching all lengths. Add a number like (5) to limit results."
+              (f?.allLengths ??
+              "Searching all lengths. Add a number like (5) to limit results.")
+            ) : t ? (
+              t.unknown
             ) : (
               <>
                 Use <b>?</b> or a space for each unknown letter.
@@ -185,7 +207,7 @@ export function CrosswordFields({
               checked={hints}
               onChange={(e) => onHints(e.target.checked)}
             />{" "}
-            Hints only
+            {f?.hints ?? "Hints only"}
           </label>
         </div>
       </div>

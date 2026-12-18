@@ -40,14 +40,22 @@ type Timing = {
   mode: "crossword" | "finder" | "anagram";
   ms: number;
   count: number;
+  clueMatches?: number;
 };
 
+function resultRange(count: number) {
+  return count === 0 ? "none" : count <= 10 ? "1-10" : "11+";
+}
+
 /** Only report coarse performance figures, never the text, pattern, URL or words. */
-export function recordSearch({ mode, ms, count }: Timing) {
+export function recordSearch({ mode, ms, count, clueMatches }: Timing) {
   report({
     mode,
     ms: Math.round(ms / 10) * 10,
-    results: count === 0 ? "none" : count <= 10 ? "1-10" : "11+",
+    results: resultRange(count),
+    ...(mode === "crossword" && clueMatches !== undefined
+      ? { clueMatches: resultRange(clueMatches) }
+      : {}),
   });
 }
 

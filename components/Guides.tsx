@@ -1,4 +1,5 @@
 import { brand } from "@/lib/brand";
+import clueStats from "@/data/generated/clue-stats.json";
 import Link from "next/link";
 import { coreLinks, lists } from "@/lib/seo";
 import { wordLists, featuredWords, type ToolKey } from "@/lib/catalogue";
@@ -206,12 +207,16 @@ export function Sources() {
       </p>
       <h2>Clues and ranking</h2>
       <p>
-        We combine a separate collection of crossword clues with the{" "}
-        {puzzles.length} puzzles in our rotating daily collection. For each
-        letter pattern we test positions exactly, then prioritise clue phrases,
-        synonyms and definition matches. SCOWL inclusion levels and WordNet
-        usage counts help us favour familiar words. These are estimates of
-        common usage.
+        Our <Link href="/crossword-clues">clue index</Link> includes{" "}
+        {clueStats.projectClues.toLocaleString("en-GB")} distinct clues from
+        this project, including our {puzzles.length.toLocaleString("en-GB")}{" "}
+        daily puzzles. We also match{" "}
+        {clueStats.wordnetClues.toLocaleString("en-GB")} short WordNet
+        definitions for other meanings of words. Some wording occurs in both
+        collections. Results marked WordNet show the matching meaning. Search
+        suggestions must fit the letters you enter. SCOWL inclusion levels and
+        WordNet usage counts help us favour familiar words. These are estimates
+        of common usage.
       </p>
       <p>
         A missing definition means we don’t have a suitable entry. Some

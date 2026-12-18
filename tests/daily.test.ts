@@ -16,8 +16,57 @@ import {
   start,
   type Plays,
 } from "../lib/daily";
-import { editions } from "../lib/puzzles";
-import { getWords } from "../lib/dictionary";
+import { editions, puzzles } from "../lib/puzzles";
+import { getClues, getWords } from "../lib/dictionary";
+import { miniFor } from "../lib/mini";
+import { miniGrids } from "../lib/mini-grids";
+import additions from "../data/daily/2026-12-19.json";
+
+test("the database edition leaves all old dates alone and opens with 746 new answers", () => {
+  const [original, expanded] = editions;
+  assert.equal(original.entries.length, 373);
+  assert.equal(expanded.from, "2026-12-19");
+  assert.equal(additions.length, 746);
+  assert.equal(expanded.entries.length, 1119);
+  assert.deepEqual(expanded.entries.slice(0, additions.length), additions);
+  const prior = new Set(original.entries.map(([word]) => word));
+  for (const [word, clue] of additions) {
+    assert.ok(!prior.has(word), word);
+    assert.ok(getClues(word).includes(clue), word);
+  }
+  const cutoff = Date.parse(expanded.from);
+  assert.equal(londonDay(cutoff - 1), "2026-12-18");
+  assert.equal(londonDay(cutoff), expanded.from);
+  for (let i = 0; addDays(original.from, i) < expanded.from; i++) {
+    const { answer, clue, hint } = puzzleFor(addDays(original.from, i));
+    assert.deepEqual(
+      [answer, clue, hint],
+      original.entries[i % original.entries.length],
+    );
+  }
+  // At launch, even the preceding 373 results must be distinct from the
+  // following 746. After that the old rotation resumes at its next entry.
+  const recent = Array.from(
+    { length: 1119 },
+    (_, i) =>
+      puzzleFor(addDays(expanded.from, i - original.entries.length)).answer,
+  );
+  assert.equal(new Set(recent).size, 1119);
+  assert.equal(puzzleFor("2029-01-03").answer, "MOUTH");
+  assert.deepEqual(puzzleFor("2030-01-11"), puzzleFor(expanded.from));
+});
+
+test("the whole current rotation stays aligned with the Mini without same-day answers", () => {
+  const active = editions[editions.length - 1];
+  assert.equal(puzzles.length % miniGrids.length, 0);
+  for (const [i, [word]] of puzzles.entries()) {
+    const day = addDays(active.from, i);
+    assert.ok(
+      !miniFor(day).entries.some(({ answer }) => answer === word),
+      day + " " + word,
+    );
+  }
+});
 
 test("each edition has distinct daily clues without repeats or spoilers", () => {
   const words = new Set(getWords());
@@ -147,10 +196,15 @@ test("daily progress restores safely and share text contains no answer", () => {
   const play = checkAnswer({ ...start(answer), letters: answer }, answer, true);
   assert.deepEqual(restore("null"), {});
   assert.deepEqual(restore("{"), {});
+  assert.deepEqual(restore(JSON.stringify("a".repeat(120_000))), {});
+  assert.deepEqual(
+    restore(JSON.stringify({ [day]: { ...play, locked: [0, 0] } })),
+    {},
+  );
   assert.deepEqual(
     restore(
       JSON.stringify({
-        [day]: play,
+        [day]: { ...play, extra: "discard" },
         foo: play,
         "2026-04-09": { ...play, letters: "??", locked: [-1] },
       }),

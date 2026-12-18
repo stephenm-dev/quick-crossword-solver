@@ -80,41 +80,49 @@ export function start(answer: string): Play {
 }
 
 export function restore(text: string | null): Plays {
-  if (!text) return {};
+  // More than 30 years of daily progress fits within this bound.
+  if (!text || text.length > 2_000_000) return {};
   try {
-    const entries = Object.entries<Play>(JSON.parse(text));
-    return Object.fromEntries(
-      entries.filter(([day, play]) => {
-        if (
-          !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
-          !Number.isFinite(Date.parse(day)) ||
-          addDays(day, 0) !== day ||
-          !play
+    const decoded = JSON.parse(text);
+    if (!decoded || typeof decoded !== "object" || Array.isArray(decoded))
+      return {};
+    const plays: Plays = {};
+    for (const [day, play] of Object.entries<Play>(decoded)) {
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
+        !Number.isFinite(Date.parse(day)) ||
+        addDays(day, 0) !== day ||
+        !play
+      )
+        continue;
+      const { answer } = puzzleFor(day);
+      if (
+        typeof play.letters === "string" &&
+        play.letters.length === answer.length &&
+        /^[A-Z?]+$/.test(play.letters) &&
+        (play.result === "playing" ||
+          (["solved", "revealed"].includes(play.result) &&
+            play.letters === answer)) &&
+        Number.isSafeInteger(play.guesses) &&
+        play.guesses >= 0 &&
+        typeof play.hint === "boolean" &&
+        typeof play.onDay === "boolean" &&
+        Array.isArray(play.locked) &&
+        play.locked.length < answer.length &&
+        new Set(play.locked).size === play.locked.length &&
+        play.locked.every(
+          (i) =>
+            Number.isInteger(i) &&
+            i >= 0 &&
+            i < answer.length &&
+            play.letters[i] === answer[i],
         )
-          return false;
-        const { answer } = puzzleFor(day);
-        return (
-          typeof play.letters === "string" &&
-          /^[A-Z?]+$/.test(play.letters) &&
-          play.letters.length === answer.length &&
-          (play.result === "playing" ||
-            (["solved", "revealed"].includes(play.result) &&
-              play.letters === answer)) &&
-          Number.isSafeInteger(play.guesses) &&
-          play.guesses >= 0 &&
-          typeof play.hint === "boolean" &&
-          typeof play.onDay === "boolean" &&
-          Array.isArray(play.locked) &&
-          play.locked.every(
-            (i) =>
-              Number.isInteger(i) &&
-              i >= 0 &&
-              i < answer.length &&
-              play.letters[i] === answer[i],
-          )
-        );
-      }),
-    );
+      ) {
+        const { letters, hint, locked, guesses, result, onDay } = play;
+        plays[day] = { letters, hint, locked, guesses, result, onDay };
+      }
+    }
+    return plays;
   } catch {
     return {};
   }

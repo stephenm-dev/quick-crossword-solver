@@ -3,23 +3,37 @@ import { brand } from "@/lib/brand";
 import { useEffect, useRef, useState } from "react";
 import { Download, X } from "lucide-react";
 import { usePreference } from "@/lib/preferences";
+import { useTranslation } from "./i18n/Translation";
 
 type InstallPrompt = Event & { prompt: () => Promise<void> };
 const cachePrefix = "cluefold-offline-";
+const statusText = {
+  removingFiles: "Removing download…",
+  savingFiles: "Saving tools and dictionaries…",
+  filesRemoved: "Offline files removed.",
+  filesReady: "Ready to use offline.",
+  offlineError:
+    "Could not update offline files. Check your connection and browser storage, then retry.",
+  installFailed: `Use your browser’s install menu to add ${brand}.`,
+};
 
 async function installed() {
-  const reg = await navigator.serviceWorker.getRegistration("/");
-  return reg?.active?.scriptURL === location.origin + "/sw.js"
+  const reg = await navigator.serviceWorker.getRegistration(
+    location.origin + "/",
+  );
+  return reg?.scope === location.origin + "/" &&
+    reg.active?.scriptURL === location.origin + "/sw.js"
     ? reg
     : undefined;
 }
 async function enable() {
-  const reg = await navigator.serviceWorker.register("/sw.js", {
-    scope: "/",
+  const scriptURL = location.origin + "/sw.js";
+  const reg = await navigator.serviceWorker.register(scriptURL, {
+    scope: location.origin + "/",
     updateViaCache: "none",
   });
   const worker = reg.installing ?? reg.waiting ?? reg.active;
-  if (!worker) throw new Error();
+  if (worker?.scriptURL !== scriptURL) throw new Error();
   await new Promise<void>((resolve, reject) => {
     function updated() {
       if (worker!.state === "activated") resolve();
@@ -39,11 +53,13 @@ async function disable() {
 }
 
 export function ReadingSettings() {
+  const { t } = useTranslation();
+  const label = t?.displaySettings ?? "Display and offline settings";
   const ref = useRef<HTMLDialogElement>(null);
   const [large, setLarge] = usePreference("largeText", false);
   const [available, setAvailable] = useState(false);
   const [offline, setOffline] = useState(false);
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState<keyof typeof statusText>();
   const [busy, setBusy] = useState(false);
   const [install, setInstall] = useState<InstallPrompt>();
   useEffect(() => {
@@ -56,7 +72,11 @@ export function ReadingSettings() {
       setInstall(e as InstallPrompt);
     }
     window.addEventListener("beforeinstallprompt", handle);
-    if ("serviceWorker" in navigator && "caches" in window) {
+    if (
+      window.isSecureContext &&
+      "serviceWorker" in navigator &&
+      "caches" in window
+    ) {
       installed()
         .then((reg) => {
           setAvailable(true);
@@ -98,18 +118,14 @@ export function ReadingSettings() {
   }, [offline]);
   async function toggleOffline() {
     setBusy(true);
-    setStatus(
-      offline ? "Removing download…" : "Saving tools and dictionaries…",
-    );
+    setStatus(offline ? "removingFiles" : "savingFiles");
     try {
       if (offline) await disable();
       else await enable();
       setOffline(!offline);
-      setStatus(offline ? "Offline files removed." : "Ready to use offline.");
+      setStatus(offline ? "filesRemoved" : "filesReady");
     } catch {
-      setStatus(
-        "Could not update offline files. Check your connection and browser storage, then retry.",
-      );
+      setStatus("offlineError");
     } finally {
       setBusy(false);
     }
@@ -120,8 +136,8 @@ export function ReadingSettings() {
         type="button"
         aria-haspopup="dialog"
         className="icon-button settings-button"
-        aria-label="Display and offline settings"
-        title="Display and offline settings"
+        aria-label={label}
+        title={label}
         onClick={() => ref.current?.showModal()}
       >
         Aa
@@ -129,12 +145,14 @@ export function ReadingSettings() {
       <dialog
         ref={ref}
         className="privacy-panel reading-dialog"
+        style={{ textAlign: "start", overflowWrap: "anywhere" }}
         aria-labelledby="display-title"
       >
         <div className="privacy-heading">
-          <h2 id="display-title">Display &amp; offline</h2>
+          <h2 id="display-title">{t?.display ?? "Display & offline"}</h2>
           <button
-            aria-label="Close display settings"
+            className="shrink-0"
+            aria-label={t?.close ?? "Close display settings"}
             onClick={() => ref.current?.close()}
           >
             <X size={20} />
@@ -146,15 +164,26 @@ export function ReadingSettings() {
             checked={large}
             onChange={(e) => setLarge(e.target.checked)}
           />
-          Larger text
+          {t?.large ?? "Larger text"}
         </label>
-        <p>Enlarge clues, labels and reading text in this browser.</p>
-        <h3>Use {brand} offline</h3>
+        <p>
+          {t?.largeInfo ??
+            "Enlarge clues, labels and reading text in this browser."}
+        </p>
+        <h3>
+          {t ? (
+            <>
+              <bdi>{brand}</bdi> · {t.offline}
+            </>
+          ) : (
+            `Use ${brand} offline`
+          )}
+        </h3>
         {available ? (
           <>
             <p>
-              Save the word tools, dictionary and puzzles on this device (about
-              11 MB). Guides and individual word pages still need a connection.
+              {t?.offlineInfo ??
+                "Save the word tools, dictionary and puzzles on this device (about 18 MB). Guides and individual word pages still need a connection."}
             </p>
             <button
               className="secondary w-full"
@@ -162,18 +191,22 @@ export function ReadingSettings() {
               disabled={busy}
             >
               <Download size={18} />
-              {offline ? "Remove offline files" : "Download for offline use"}
+              {offline
+                ? (t?.removeFiles ?? "Remove offline files")
+                : (t?.downloadFiles ?? "Download for offline use")}
             </button>
-            <p role="status">{status}</p>
           </>
         ) : (
           <p>
             {process.env.NODE_ENV !== "production"
-              ? "Offline downloads are available in the production build."
-              : "This browser does not currently offer offline storage."}
+              ? (t?.developmentOffline ??
+                "Offline downloads are available in the production build.")
+              : (t?.unsupportedOffline ??
+                "This browser does not currently offer offline storage.")}
           </p>
         )}
-        <h3>Add to your home screen</h3>
+        <p role="status">{status && (t?.[status] ?? statusText[status])}</p>
+        <h3>{t?.addHome ?? "Add to your home screen"}</h3>
         {install ? (
           <button
             className="primary mt-4"
@@ -181,18 +214,18 @@ export function ReadingSettings() {
               try {
                 await install.prompt();
               } catch {
-                setStatus(`Use your browser’s install menu to add ${brand}.`);
+                setStatus("installFailed");
               } finally {
                 setInstall(undefined);
               }
             }}
           >
-            Install {brand}
+            {t?.installApp ?? `Install ${brand}`}
           </button>
         ) : (
           <p>
-            Use your browser’s install option, or choose Add to Home Screen from
-            the Share menu if available.
+            {t?.installInfo ??
+              "Use your browser’s install option, or choose Add to Home Screen from the Share menu if available."}
           </p>
         )}
       </dialog>

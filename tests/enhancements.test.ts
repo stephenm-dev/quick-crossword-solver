@@ -8,7 +8,7 @@ import {
 } from "../lib/solve-help";
 import { stageAnagram, takeAnagram } from "../lib/handoff";
 import { cluePages } from "../lib/directory";
-import clues from "../data/clues.json";
+import clues from "../data/generated/editorial.json";
 
 test("a pasted enumeration resizes empty tiles and protects existing letters", () => {
   const q = withClue(

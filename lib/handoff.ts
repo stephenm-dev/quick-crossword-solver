@@ -3,6 +3,7 @@ import type { SearchQuery } from "./engine";
 type Anagram = Extract<SearchQuery, { mode: "anagram" }>;
 let pending: Anagram | undefined;
 const offlineKey = "cluefold.anagram-transfer";
+const lifetime = 30_000;
 
 // Keep transfers in this tab. Avoid putting clues in URLs, logs or referrers.
 export function stageAnagram(letters: string, pattern?: string) {
@@ -13,7 +14,7 @@ export function stageAnagram(letters: string, pattern?: string) {
     try {
       sessionStorage.setItem(
         offlineKey,
-        JSON.stringify({ query: pending, expires: Date.now() + 30000 }),
+        JSON.stringify({ query: pending, expires: Date.now() + lifetime }),
       );
     } catch {}
   }
@@ -25,10 +26,14 @@ export function takeAnagram(): Anagram | undefined {
   try {
     const raw = sessionStorage.getItem(offlineKey);
     sessionStorage.removeItem(offlineKey);
-    if (!raw) return;
+    if (!raw || raw.length > 512) return;
     const { query: q, expires } = JSON.parse(raw);
+    const now = Date.now();
     if (
-      !(Date.now() < expires) ||
+      !Number.isSafeInteger(expires) ||
+      expires <= now ||
+      expires > now + lifetime ||
+      q?.mode !== "anagram" ||
       typeof q?.letters !== "string" ||
       !/^[A-Z?]{0,20}$/.test(q.letters)
     )

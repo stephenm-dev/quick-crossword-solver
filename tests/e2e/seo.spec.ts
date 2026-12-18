@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { codes, localRoute, languageTag } from "../../lib/i18n/locales";
 import { brand } from "../../lib/brand";
 import { staticSlugs } from "../../lib/catalogue";
 
@@ -22,13 +23,14 @@ test("sitemap resolves to unique, linked, server-rendered pages", async ({
     [
       "/",
       ...staticSlugs
-        .filter((key) => key !== "saved-words")
+        .filter((key) => !key.endsWith("saved-words"))
         .map((key) => "/" + key),
     ].sort(),
   );
   const permitted = new Set([
     ...paths,
     "/saved-words",
+    ...codes.map((code) => "/" + code + "/saved-words"),
     "/daily-crossword/archive",
     "/dictionary/WordNet.txt",
     "/extra/CMUdict.txt",
@@ -42,6 +44,19 @@ test("sitemap resolves to unique, linked, server-rendered pages", async ({
     const response = await request.get(path);
     expect(response.status(), path).toBe(200);
     const html = await response.text();
+    const translated = localRoute(path.slice(1));
+    if (translated) {
+      expect(html, path).toContain(
+        '<html lang="' + languageTag(translated.code) + '"',
+      );
+      expect(html, path).toContain(
+        'dir="' + (translated.code === "ar" ? "rtl" : "ltr") + '"',
+      );
+      const alternates = html.match(/<link rel="alternate" [^>]+>/g) ?? [];
+      expect(alternates, path).toHaveLength(codes.length + 2);
+      expect(alternates.join(" "), path).toMatch(/hreflang="zh-Hant"/i);
+      expect(alternates.join(" "), path).toMatch(/hreflang="zh-Hans"/i);
+    }
     const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
     expect(canonical && new URL(canonical).href, path).toBe(url.href);
     const title = html.match(/<title>([^<]*)<\/title>/)?.[1];
@@ -88,8 +103,12 @@ test("sitemap resolves to unique, linked, server-rendered pages", async ({
     "/word/madeupunused",
     "/words-ending-in/bad-parameter",
     "/search/unknown",
-  ])
-    expect((await request.get(path)).status(), path).toBe(404);
+    "/es/not-a-tool",
+  ]) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(404);
+    expect(await response.text(), path).toContain("Open Crossword Solver");
+  }
 });
 
 test("site name is consistent across the install manifest, links and homepage", async ({

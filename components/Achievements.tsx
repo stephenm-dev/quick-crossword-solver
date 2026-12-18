@@ -16,6 +16,7 @@ import {
 import { londonDay, nextMidnight, type dailyStats } from "@/lib/daily";
 import { usePreference } from "@/lib/preferences";
 import "./daily.css";
+import { useTranslation } from "./i18n/Translation";
 
 export function useLondonDay() {
   const [today, setToday] = useState("");
@@ -67,6 +68,7 @@ export function Achievements({
 }: {
   stats: ReturnType<typeof dailyStats>;
 }) {
+  const { dayText: d } = useTranslation();
   const { awards } = useAchievement();
   const milestones = [
     {
@@ -109,26 +111,28 @@ export function Achievements({
   return (
     <section className="achievements" id="achievements">
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <h2>Achievements</h2>
+        <h2>{d?.achievements ?? "Achievements"}</h2>
         <span>
-          {milestones.filter((b) => b.done).length} of {milestones.length}{" "}
-          earned
+          {milestones.filter((b) => b.done).length} {d ? "/" : "of"}{" "}
+          {milestones.length} {d ? "" : "earned"}
         </span>
       </div>
       <ul>
-        {milestones.map(({ title, text, icon: Icon, done }) => (
+        {milestones.map(({ title, text, icon: Icon, done }, index) => (
           <li key={title} data-earned={done}>
             <div aria-hidden="true">
               <Icon size={23} />
               {done && <Check size={17} strokeWidth={3} />}
             </div>
             <strong>
-              {title}
+              {d?.badges[index] ?? title}
               <span className="sr-only">
-                {done ? ", earned" : ", yet to earn"}
+                {done
+                  ? (d?.earned ?? ", earned")
+                  : (d?.pending ?? ", yet to earn")}
               </span>
             </strong>
-            <p>{text}</p>
+            {!d && <p>{text}</p>}
           </li>
         ))}
       </ul>
@@ -171,8 +175,9 @@ export function PuzzleLinks({
   current: "daily" | "mini" | "weekly";
   children?: React.ReactNode;
 }) {
+  const { t, dayText: d } = useTranslation();
   return (
-    <nav className="daily-nav" aria-label="More puzzles">
+    <nav className="daily-nav" aria-label={t?.more ?? "More puzzles"}>
       {children}
       {current !== "daily" && (
         <Link href="/daily-crossword">
@@ -183,13 +188,13 @@ export function PuzzleLinks({
       {current !== "mini" && (
         <Link href="/mini-crossword">
           <Grid2X2 size={18} aria-hidden />
-          Mini Crossword
+          {d ? d.mini + " (EN)" : "Mini Crossword"}
         </Link>
       )}
       {current !== "weekly" && (
         <Link href="/weekly-challenge">
           <Trophy size={18} aria-hidden />
-          Weekly Challenge
+          {d ? d.weekly + " (EN)" : "Weekly Challenge"}
         </Link>
       )}
       {current !== "daily" && (

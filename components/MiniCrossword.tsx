@@ -73,6 +73,7 @@ function Grid({ mini }: { mini: Mini }) {
     choose(entries.indexOf(slot), index);
   }
   function write(cell: number, text: string) {
+    if (text.length > 128) return;
     const value = text.toUpperCase().replace(/[^A-Z]/g, "");
     if (!value || solved) return;
     const chars = letters.split("");

@@ -74,7 +74,8 @@ test("all reviewed phrases exist in the checked-in WordNet shard and can be enum
   for (const [word, hints] of Object.entries(phrases)) {
     assert.ok(phraseWords.has(word), word);
     assert.ok(hints.length && hints.every((h) => !!h.trim()));
-    assert.deepEqual(getClues(word), hints);
+    // The supplementary packs append new clues after the original collection.
+    assert.deepEqual(getClues(word).slice(0, hints.length), hints);
   }
   assert.match(getDefinition("ice cream")!, /frozen dessert/);
   const { notices } = JSON.parse(

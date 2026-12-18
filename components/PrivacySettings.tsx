@@ -3,6 +3,7 @@
 import { useId, useRef, useState, useSyncExternalStore } from "react";
 import { X } from "lucide-react";
 import Link from "next/link";
+import { useTranslation } from "./i18n/Translation";
 import {
   allowsMetrics,
   metricsEnabled,
@@ -20,6 +21,8 @@ import {
 import "./privacy.css";
 
 export function PrivacySettings({ className }: { className?: string }) {
+  const { t } = useTranslation();
+  const title = t?.privacySettings ?? "Privacy settings";
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
   const [remember, setRemember] = useState(false);
@@ -56,14 +59,20 @@ export function PrivacySettings({ className }: { className?: string }) {
         aria-haspopup="dialog"
         onClick={open}
       >
-        Privacy settings
+        {title}
       </button>
-      <dialog className="privacy-panel" aria-labelledby={heading} ref={dialog}>
+      <dialog
+        className="privacy-panel"
+        style={{ textAlign: "start", overflowWrap: "anywhere" }}
+        aria-labelledby={heading}
+        ref={dialog}
+      >
         <div className="privacy-heading">
-          <h2 id={heading}>Privacy settings</h2>
+          <h2 id={heading}>{title}</h2>
           <button
             type="button"
-            aria-label="Close privacy settings"
+            className="shrink-0"
+            aria-label={t?.close ?? "Close privacy settings"}
             onClick={() => dialog.current?.close()}
           >
             <X size={20} aria-hidden />
@@ -75,11 +84,11 @@ export function PrivacySettings({ className }: { className?: string }) {
             checked={remember}
             onChange={(e) => setRemember(e.target.checked)}
           />
-          Remember recent searches
+          {t?.historyChoice ?? "Remember recent searches"}
         </label>
         <p>
-          Keep up to 20 searches and the last unfinished search for each solver
-          on this device. Turning this off clears both.
+          {t?.historyInfo ??
+            "Keep up to 20 searches and the last unfinished search for each solver on this device. Turning this off clears both."}
         </p>
         {metricsEnabled && (
           <>
@@ -89,12 +98,11 @@ export function PrivacySettings({ className }: { className?: string }) {
                 checked={metrics}
                 onChange={(e) => setMetrics(e.target.checked)}
               />
-              Share performance measurements
+              {t?.shareMetrics ?? "Share performance measurements"}
             </label>
             <p>
-              Share page speed, layout stability, the tool used, approximate
-              search time and result count. If you allow adverts, include which
-              spaces filled and how long they took. Reports exclude search text.
+              {t?.metricsInfo ??
+                "Share page speed, layout stability, the tool used, approximate search time and counts of results and clue matches. If you allow adverts, include which spaces filled and how long they took. Reports exclude search text."}
             </p>
           </>
         )}
@@ -107,26 +115,26 @@ export function PrivacySettings({ className }: { className?: string }) {
               changeAdChoices();
             }}
           >
-            Manage advertising consent
+            {t?.adChoices ?? "Manage advertising consent"}
           </button>
         ) : (
-          <p>Advertising is off.</p>
+          <p>{t?.adsOff ?? "Advertising is off."}</p>
         )}
         <p>
-          See our{" "}
+          {!t && "See our "}
           <Link href="/cookies" onClick={() => dialog.current?.close()}>
-            cookie policy
-          </Link>{" "}
-          for details.
+            {t?.cookieDetails ?? "cookie policy"}
+          </Link>
+          {!t && " for details."}
         </p>
         {error && (
           <p role="alert">
-            Your browser could not save these choices. Check your site storage
-            settings.
+            {t?.saveError ??
+              "Your browser could not save these choices. Check your site storage settings."}
           </p>
         )}
         <button type="button" className="privacy-save" onClick={save}>
-          Save preferences
+          {t?.saveChoices ?? "Save preferences"}
         </button>
       </dialog>
     </>

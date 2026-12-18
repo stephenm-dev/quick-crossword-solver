@@ -1,17 +1,7 @@
 import { makeExtraSearch, type ExtraRequest } from "./extraSearch";
+import { fetchWordData } from "./engine";
 
-const search = makeExtraSearch(
-  async (length) => {
-    const response = await fetch("/dictionary/" + length + ".json");
-    if (!response.ok) throw new Error();
-    return (await response.json()).rows;
-  },
-  async () => {
-    const response = await fetch("/extra/rhymes.json");
-    if (!response.ok) throw new Error();
-    return (await response.json()).groups;
-  },
-);
+const search = makeExtraSearch(fetchWordData, () => fetchWordData("rhymes"));
 self.onmessage = async ({
   data: { id, query, locale },
 }: {

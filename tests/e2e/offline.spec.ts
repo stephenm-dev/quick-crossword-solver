@@ -8,6 +8,8 @@ test("offline download works on a fresh navigation, including search workers", a
     "Requires the post-build service worker",
   );
   await page.goto("/");
+  const online = await page.request.get("/crossword-solver");
+  expect(online.ok()).toBe(true);
   expect(
     await page.evaluate(() =>
       navigator.serviceWorker.getRegistrations().then((r) => r.length),
@@ -23,7 +25,26 @@ test("offline download works on a fresh navigation, including search workers", a
     { timeout: 18000 },
   );
   await context.setOffline(true);
-  await page.goto("/crossword-solver", { waitUntil: "domcontentloaded" });
+  const saved = await page.goto("/crossword-solver", {
+    waitUntil: "domcontentloaded",
+  });
+  expect(saved?.fromServiceWorker()).toBe(true);
+  for (const header of [
+    "content-security-policy",
+    "x-content-type-options",
+    "x-frame-options",
+    "referrer-policy",
+    "permissions-policy",
+  ]) {
+    expect(online.headers()[header]).toBeTruthy();
+    expect(saved?.headers()[header]).toBe(online.headers()[header]);
+  }
+  await page
+    .getByLabel("Crossword clue")
+    .fill("A small portable timepiece (5)");
+  await page.getByRole("button", { name: "Find Answers" }).click();
+  await expect(page.locator(".match-word").first()).toHaveText("WATCH");
+  await expect(page.locator(".evidence").first()).toContainText("WordNet");
   await page.getByRole("button", { name: /Frozen dessert/ }).click();
   await expect(page.locator(".match-word").first()).toHaveText("ICE CREAM");
   await page
@@ -44,6 +65,15 @@ test("offline download works on a fresh navigation, including search workers", a
   await expect(
     page.getByRole("button", { name: "Save SILENT", exact: true }),
   ).toBeVisible();
+  await page.goto("/es");
+  await page.getByRole("button", { name: /Shade or hue/ }).click();
+  await expect(page.locator(".match-word").first()).toHaveText("COLOUR");
+  const traditional = await page.goto("/zh-hant");
+  expect(traditional?.fromServiceWorker()).toBe(true);
+  await expect(page.locator("h1")).toHaveText("填字解題助手");
+  await expect(page.locator(".daily-translation")).toBeVisible();
+  await expect(page.locator(".examples")).toContainText("色彩或色調");
+  await page.goto("/anagram-solver");
   await context.setOffline(false);
   await settings.click();
   await page.getByRole("button", { name: "Remove offline files" }).click();

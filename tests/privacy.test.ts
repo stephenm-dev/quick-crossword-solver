@@ -77,10 +77,17 @@ test("history opt-out clears prior data, and analytics requires explicit opt-in"
     vital: "CLS",
     value: 0.08,
   });
+  recordSearch({ ...report, clueMatches: 0 });
+  assert.deepEqual(JSON.parse(String(send.mock.calls[3].arguments[1]?.body)), {
+    mode: "crossword",
+    ms: 70,
+    results: "11+",
+    clueMatches: "none",
+  });
   saveMetricsChoice(false);
   recordVital({ name: "LCP", value: 1925 });
   recordSearch(report);
-  assert.equal(send.mock.callCount(), 3);
+  assert.equal(send.mock.callCount(), 4);
 });
 
 test("configured placements wait for consent and stop when withdrawn", async (t) => {

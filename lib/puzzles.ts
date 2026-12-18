@@ -1,3 +1,5 @@
+import december2026 from "../data/daily/2026-12-19.json";
+
 // Original Quick Crossword Solver daily clues. Each row holds the answer, clue and an extra hint.
 type Puzzle = readonly [answer: string, clue: string, hint: string];
 
@@ -378,9 +380,27 @@ const firstEdition: readonly Puzzle[] = [
   ["SPOON", "Utensil for soup", "A wooden one might go to the team in last place."],
 ];
 
-export const editions: readonly { from: string; entries: readonly Puzzle[] }[] = [
-  { from: "2025-01-01", entries: firstEdition },
-];
+type Edition = { from: string; entries: readonly Puzzle[] };
+const original: Edition = { from: "2025-01-01", entries: firstEdition };
 
-// Search the whole published clue collection, including previous editions.
-export const puzzles = editions.flatMap(edition => edition.entries);
+// Play the new puzzles first, then resume the previous sequence where it
+// would have been on launch day. Earlier dates still use the old edition.
+function extend(previous: Edition, from: string, rows: string[][]): Edition {
+  const additions = rows.map(([answer, clue, hint]): Puzzle => [answer, clue, hint]);
+  const elapsed = (Date.parse(from) - Date.parse(previous.from)) / 86_400_000;
+  const offset = elapsed % previous.entries.length;
+  return {
+    from,
+    entries: [
+      ...additions,
+      ...previous.entries.slice(offset),
+      ...previous.entries.slice(0, offset),
+    ],
+  };
+}
+
+const expanded = extend(original, "2026-12-19", december2026);
+export const editions: readonly Edition[] = [original, expanded];
+
+// The latest rotation contains every puzzle exactly once.
+export const puzzles = editions[editions.length - 1].entries;

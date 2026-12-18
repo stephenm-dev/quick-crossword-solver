@@ -46,18 +46,23 @@ export function createClueService(
     input: ClueRequest,
   ): Promise<readonly string[]> {
     if (!dailyLimit) return [];
-    const clue = input.clue.trim().replace(/\s+/g, " ").toLowerCase();
-    const pattern = input.pattern?.toUpperCase().replace(/[_ ]/g, "?");
-    const locale = input.locale === "en-US" ? "en-US" : "en-GB";
+    // Validate the raw request before whitespace folding or case conversion.
     if (
-      !clue ||
-      clue.length > 200 ||
-      (pattern && !/^[A-Z?]{2,20}$/.test(pattern))
+      typeof input?.clue !== "string" ||
+      input.clue.length > 200 ||
+      (input.pattern !== undefined &&
+        (typeof input.pattern !== "string" ||
+          (input.pattern && !/^[A-Za-z? _]{2,20}$/.test(input.pattern))))
     ) {
       throw new RangeError(
         "Enter a clue of up to 200 characters and an optional 2–20 letter pattern.",
       );
     }
+    const clue = input.clue.trim().replace(/\s+/g, " ").toLowerCase();
+    if (!clue || clue.length > 200)
+      throw new RangeError("Enter a clue of up to 200 characters.");
+    const pattern = input.pattern?.toUpperCase().replace(/[_ ]/g, "?");
+    const locale = input.locale === "en-US" ? "en-US" : "en-GB";
 
     const query: ClueRequest = { clue, pattern: pattern || undefined, locale };
     const key = JSON.stringify(query);

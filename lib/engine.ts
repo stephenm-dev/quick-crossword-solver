@@ -1,7 +1,12 @@
-import clues from "../data/clues.json";
-import phrases from "../data/phrases.json";
+import clues from "../data/generated/editorial.json";
+import related from "../data/related.json";
+import {
+  normalise,
+  fetchSenses,
+  SenseLibrary,
+  type Evidence,
+} from "./clue-index";
 import { enumerationOf, parseEnumeration } from "./enumeration";
-import { puzzles } from "./puzzles";
 
 export type SearchQuery = (
   | { mode: "crossword"; clue?: string; enumeration?: string }
@@ -39,10 +44,11 @@ export type DictionaryRow = [
 ];
 
 export const lengths = Array.from({ length: 19 }, (_, i) => i + 2);
-export const editorial = new Map<string, string[]>(Object.entries(clues));
-for (const [answer, clue] of puzzles) {
-  const examples = editorial.get(answer) ?? [];
-  if (!examples.includes(clue)) editorial.set(answer, [...examples, clue]);
+export const editorial = new Map<string, string[]>();
+export const phraseClues = new Map<string, string[]>();
+for (const [word, hints] of Object.entries(clues)) {
+  const collection = /[ -]/.test(word) ? phraseClues : editorial;
+  collection.set(word, hints);
 }
 
 // WordNet tag counts contribute at most 49 points. A dialect preference wins
@@ -80,15 +86,6 @@ function blankIndices(word: string, rack: string) {
   return indices;
 }
 
-function normalise(text: string) {
-  return text
-    .toLowerCase()
-    .replace(/['’]/g, "")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-}
-
-const phraseClues = new Map(Object.entries(phrases));
 const suggestedPhrases = new Map<string, Set<string>>();
 for (const [answer, hints] of phraseClues) {
   for (const hint of hints) {
@@ -99,14 +96,20 @@ for (const [answer, hints] of phraseClues) {
   }
 }
 
-type Evidence = { score: number; reason: string };
-function clueScorer(clue: string, hintsByWord: Map<string, string[]>) {
-  const keywords = clue
+function significantTerms(clue: string) {
+  return clue
     .split(" ")
     .filter(
       (word) =>
         !/^(a|an|and|or|to|of|in|for|on|the|is|with|from|by|at)$/.test(word),
     );
+}
+function clueScorer(
+  clue: string,
+  hintsByWord: Map<string, string[]>,
+  extra?: Map<string, Evidence>,
+) {
+  const keywords = significantTerms(clue);
   const phrase = " " + clue + " ";
   // Avoid treating "not fast" as evidence for FAST.
   const negated =
@@ -136,8 +139,8 @@ function clueScorer(clue: string, hintsByWord: Map<string, string[]>) {
       }
     }
   }
-  return ([word, , , definition, synonyms]: DictionaryRow):
-    Evidence | undefined => {
+  function primary([word, , , definition, synonyms]: DictionaryRow):
+    Evidence | undefined {
     const prior = evidence.get(word);
     if (prior?.score === 1000) return prior;
     if (synonyms && ("|" + synonyms + "|").includes("|" + clue + "|"))
@@ -152,6 +155,30 @@ function clueScorer(clue: string, hintsByWord: Map<string, string[]>) {
       return { score: 500 - gloss.length, reason: "Definition match" };
     if (keywords.every((term) => gloss.includes(" " + term + " ")))
       return { score: 250 - gloss.length, reason: "Words in definition" };
+  }
+  return (row: DictionaryRow): Evidence | undefined => {
+    const found = primary(row);
+    const alternate = extra?.get(row[0]);
+    if (alternate && alternate.score > (found?.score ?? 0)) return alternate;
+    // A project clue can refer to a different meaning from the headword's
+    // first definition. Show the matching sense or omit an unsupported gloss.
+    if (found && evidence.get(row[0]) === found) {
+      if (alternate?.definition)
+        return { ...found, definition: alternate.definition };
+      if (row[3]) {
+        const gloss = " " + normalise(row[3]) + " ";
+        const reviewed = related[row[0] as keyof typeof related];
+        if (
+          !keywords.some(
+            (term) =>
+              gloss.includes(" " + term + " ") ||
+              reviewed?.includes(term.toUpperCase()),
+          )
+        )
+          return { ...found, definition: null };
+      }
+    }
+    return found;
   };
 }
 
@@ -201,7 +228,32 @@ class Bucket {
   }
 }
 
+// Apply the form's field limits before parsing, normalising or sorting worker input.
+function withinInputLimits(query: SearchQuery) {
+  const fitsField = (value: unknown, max = 20) =>
+    value === undefined || (typeof value === "string" && value.length <= max);
+  if (!query || !fitsField(query.pattern)) return false;
+  switch (query.mode) {
+    case "crossword":
+      return fitsField(query.clue, 140) && fitsField(query.enumeration, 39);
+    case "anagram":
+      return typeof query.letters === "string" && query.letters.length <= 30;
+    case "finder":
+      return [
+        query.startsWith,
+        query.endsWith,
+        query.contains,
+        query.excludes,
+        query.required,
+        query.optional,
+      ].every((field) => fitsField(field));
+    default:
+      return false;
+  }
+}
+
 function byInput(query: SearchQuery) {
+  if (!withinInputLimits(query)) return;
   const pattern = (query.pattern ?? "").toUpperCase().replace(/[_ ]/g, "?");
   if (!/^[A-Z?]*$/.test(pattern)) return;
   const crossword = query.mode === "crossword" ? query : undefined;
@@ -293,12 +345,13 @@ function resultFor(
   match: WordResult["match"],
   locale: Locale,
   score: number,
-  reason?: string,
+  evidence?: Evidence,
 ): Scored {
   const [word, frequency, variant, definition] = row;
   const result: WordResult = { word, match };
-  if (definition) result.definition = definition;
-  if (reason) result.reason = reason;
+  if (evidence?.definition !== null && (evidence?.definition || definition))
+    result.definition = evidence?.definition ?? definition;
+  if (evidence?.reason) result.reason = evidence.reason;
   if (variant) result.variant = variant;
   // Bands 60 and 70 have scores below 300, independently of spelling preference.
   if (frequency < 300 && variant !== "name") result.rare = true;
@@ -311,6 +364,7 @@ export function createSearchEngine(
   load: (length: number) => Promise<DictionaryRow[]>,
   loadPhrases: () => Promise<DictionaryRow[]> = async () =>
     [...phraseClues.keys()].map((word) => [word, 600]),
+  senses?: SenseLibrary,
 ) {
   const cache = new Map<number, Promise<Bucket>>();
   function bucket(length: number) {
@@ -356,24 +410,34 @@ export function createSearchEngine(
     } = input;
     const allowLetters = !clue || /[A-Z]/.test(pattern);
     const ranked: Scored[] = [];
-    const suggestions =
-      clue && !length ? suggestedPhrases.get(clue) : undefined;
-    const [buckets, byEnumeration] = await Promise.all([
+    const suggestions = new Set(
+      clue && !length ? suggestedPhrases.get(clue) : undefined,
+    );
+    const [buckets, extra, requestedPhrases] = await Promise.all([
       Promise.all(groups ? [] : sizes.map(bucket)),
-      groups || suggestions ? phraseBuckets() : undefined,
+      clue
+        ? senses?.lookup(clue, significantTerms(clue), length, groups)
+        : undefined,
+      groups || suggestions.size ? phraseBuckets() : undefined,
     ]);
+    for (const word of extra?.phrases ?? []) suggestions.add(word);
+    const byEnumeration =
+      requestedPhrases ??
+      (suggestions.size ? await phraseBuckets() : undefined);
     if (byEnumeration) {
       // Word boundaries are part of the answer. Only compare crossing letters
       // after the enumeration has matched every separator and group length.
-      const scorePhrase = clue ? clueScorer(clue, phraseClues) : undefined;
+      const scorePhrase = clue
+        ? clueScorer(clue, phraseClues, extra?.hits)
+        : undefined;
       const keys = groups
         ? [groups]
-        : new Set(Array.from(suggestions ?? [], enumerationOf));
+        : new Set(Array.from(suggestions, enumerationOf));
       const test = pattern ? patternTest(pattern) : undefined;
       for (const key of keys) {
         for (const row of byEnumeration.get(key) ?? []) {
           const word = row[0];
-          if (suggestions && !suggestions.has(word)) continue;
+          if (!groups && !suggestions.has(word)) continue;
           if (test && !test.test(word.replace(/[ -]/g, ""))) continue;
           const evidence = scorePhrase?.(row);
           if (!evidence && !allowLetters) continue;
@@ -383,14 +447,15 @@ export function createSearchEngine(
               evidence ? "clue" : "letters",
               locale,
               evidence?.score ?? 0,
-              evidence?.reason,
+              evidence,
             ),
           );
         }
       }
     }
 
-    const scoreClue = clue && !groups ? clueScorer(clue, editorial) : undefined;
+    const scoreClue =
+      clue && !groups ? clueScorer(clue, editorial, extra?.hits) : undefined;
     for (const [i, index] of buckets.entries()) {
       const exact = sizes[i] === capacity;
       const rows = capacity
@@ -416,7 +481,7 @@ export function createSearchEngine(
             ? "clue"
             : "letters";
         const score = letters ? word.length : (evidence?.score ?? 0);
-        const hit = resultFor(row, match, locale, score, evidence?.reason);
+        const hit = resultFor(row, match, locale, score, evidence);
         if (blanks) {
           const indices = blankIndices(word, rack);
           if (indices.length) hit.result.blanks = indices;
@@ -432,18 +497,41 @@ export function createSearchEngine(
   };
 }
 
-async function fetchRows(key: number | string): Promise<DictionaryRow[]> {
-  const response = await fetch(`/dictionary/${key}.json`);
-  if (!response.ok)
+// Workers only need the packaged, same-origin JSON files. A redirect or a
+// replacement HTML page is a load failure, so the user can retry safely.
+export function fetchWordData(
+  key: number | "phrases",
+): Promise<DictionaryRow[]>;
+export function fetchWordData(key: "rhymes"): Promise<string[]>;
+export async function fetchWordData(key: number | "phrases" | "rhymes") {
+  if (key !== "rhymes" && key !== "phrases" && !lengths.includes(key))
+    throw new RangeError("Unknown dictionary file.");
+  const path =
+    key === "rhymes" ? "/extra/rhymes.json" : `/dictionary/${key}.json`;
+  const response = await fetch(path, {
+    mode: "same-origin",
+    redirect: "error",
+    referrerPolicy: "no-referrer",
+  });
+  if (
+    response.status !== 200 ||
+    response.redirected ||
+    !/^application\/json(?:\s*;|$)/i.test(
+      response.headers.get("content-type") ?? "",
+    )
+  )
     throw new Error(
       "Dictionary unavailable. Check your connection and try again.",
     );
-  const { rows } = await response.json();
+  const data = await response.json();
+  const rows = key === "rhymes" ? data?.groups : data?.rows;
   if (!Array.isArray(rows) || !rows.length)
     throw new Error("This dictionary file could not be read.");
   return rows;
 }
 
-export const searchWords = createSearchEngine(fetchRows, () =>
-  fetchRows("phrases"),
+export const searchWords = createSearchEngine(
+  fetchWordData,
+  () => fetchWordData("phrases"),
+  new SenseLibrary(fetchSenses),
 );

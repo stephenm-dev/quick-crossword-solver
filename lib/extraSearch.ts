@@ -1,6 +1,6 @@
 import { brand } from "./brand";
 import type { DictionaryRow, WordResult } from "./engine";
-import { frequencyRank, editorial } from "./engine";
+import { frequencyRank, editorial, lengths } from "./engine";
 import { analyseClue } from "./extraClues";
 import { parseEnumeration } from "./enumeration";
 
@@ -23,12 +23,14 @@ export type ExtraResponse = {
   error?: string;
 };
 
+const validCode = /^([1-9]|1[0-9]|2[0-6])$/;
+
 export function parseNumbers(text: string) {
   const digits = text.trim().split(/[\s,.-]+/);
   if (
     digits.length < 2 ||
     digits.length > 20 ||
-    digits.some((n) => !/^([1-9]|1[0-9]|2[0-6])$/.test(n))
+    digits.some((n) => !validCode.test(n))
   )
     return [];
   return digits.map(Number);
@@ -325,8 +327,28 @@ export function makeExtraSearch(loader: Load, rhymes: () => Promise<string[]>) {
     locale: Dialect = "en-GB",
   ): Promise<ExtraOutcome> {
     const order = compare(locale);
+    if (
+      (q.mode === "synonyms" || q.mode === "rhymes") &&
+      (typeof q.word !== "string" || !/^[A-Z]{2,20}$/.test(q.word))
+    )
+      return { results: [] };
     switch (q.mode) {
       case "code": {
+        if (
+          !Array.isArray(q.codes) ||
+          !lengths.includes(q.codes.length) ||
+          !q.codes.every((n) => Number.isInteger(n) && n >= 1 && n <= 26) ||
+          !q.key ||
+          typeof q.key !== "object" ||
+          Array.isArray(q.key) ||
+          Object.entries(q.key).some(
+            ([code, letter]) =>
+              !validCode.test(code) ||
+              typeof letter !== "string" ||
+              !/^[A-Z]$/.test(letter),
+          )
+        )
+          return { results: [] };
         const rows = (await load(q.codes.length))
           .filter(
             (row) => row[2] !== "name" && matchesCode(row[0], q.codes, q.key),
@@ -335,9 +357,16 @@ export function makeExtraSearch(loader: Load, rhymes: () => Promise<string[]>) {
         return { results: rows.map((row) => entry(row)) };
       }
       case "wheel": {
-        const sizes = Array.from(
-          { length: (q.repeat ? 20 : q.letters.length) - q.minimum + 1 },
-          (_, i) => q.minimum + i,
+        if (
+          !lengths.includes(q.minimum) ||
+          typeof q.letters !== "string" ||
+          !/^[A-Z]{4,9}$/.test(q.letters) ||
+          typeof q.repeat !== "boolean"
+        )
+          return { results: [] };
+        // Choose from known dictionary files, never allocate from a supplied count.
+        const sizes = lengths.filter(
+          (n) => n >= q.minimum && (q.repeat || n <= q.letters.length),
         );
         const rows = await Promise.all(
           sizes.map(async (n) =>
@@ -413,8 +442,17 @@ export function makeExtraSearch(loader: Load, rhymes: () => Promise<string[]>) {
         };
       }
       case "cryptic": {
+        if (
+          typeof q.clue !== "string" ||
+          q.clue.length > 160 ||
+          typeof q.pattern !== "string" ||
+          (q.pattern && !/^[A-Z?]{2,20}$/.test(q.pattern))
+        )
+          return { results: [] };
         const data = parseEnumeration(q.clue);
         const n = data.length || q.pattern.length;
+        if (data.error || (q.pattern && q.pattern.length !== n))
+          return { results: [] };
         if (data.groups && data.groups.length > 1)
           return {
             results: [],
