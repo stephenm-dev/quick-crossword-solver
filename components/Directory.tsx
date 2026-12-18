@@ -1,14 +1,5 @@
 import Link from "next/link";
-import {
-  ArrowRight,
-  BookOpen,
-  ListFilter,
-  Lightbulb,
-  BookA,
-  CaseUpper,
-  Compass,
-  Library,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { ToolArt, Rays, type Illustration } from "./Art";
 import { ClueIndex } from "./ClueIndex";
 import "./directory.css";
@@ -19,7 +10,7 @@ import {
   extraTools,
   type ExtraKey,
 } from "@/lib/directory";
-import { tools } from "@/lib/catalogue";
+import { directoryLinks, type DirectorySlug } from "@/lib/tool-links";
 import { getClues, getDefinition } from "@/lib/dictionary";
 import clues from "@/data/generated/editorial.json";
 import { countLetters } from "@/lib/solve-help";
@@ -66,8 +57,7 @@ const drawings = {
 } as const satisfies Record<ExtraKey | "crossword-clues", Illustration>;
 
 type Entry = readonly [
-  slug:
-    keyof typeof tools | ExtraKey | keyof typeof activities | "daily-crossword",
+  slug: DirectorySlug,
   art: Illustration,
   description: string,
 ];
@@ -98,38 +88,15 @@ const specialistTools = [
   ["rhyming-dictionary", "Find words with the same ending sound."],
 ] as const;
 
-const play: Entry[] = [
-  [
-    "daily-crossword",
-    "daily",
-    "Solve one new clue each day and build a streak.",
-  ],
-  ["mini-crossword", "mini", "Fit six answers into a fresh 5×5 grid each day."],
-  [
-    "weekly-challenge",
-    "weekly",
-    "Try a quick clue, an anagram and a cryptic clue.",
-  ],
-];
-
 const references = [
-  ["/crossword-clues", "Crossword Clue Index", Library],
-  ["/crossword-abbreviations", "Crossword Abbreviations", CaseUpper],
-  ["/word", "Word Lists", ListFilter],
-  ["/common-crossword-answers", "Common Crossword Answers", BookA],
-  ["/cryptic-crossword-indicators", "Cryptic Indicators", Compass],
-  ["/crossword-tips", "Cryptic Crossword Tips", Lightbulb],
-  ["/how-to-solve-crosswords", "How to Solve Crosswords", BookOpen],
+  "crossword-clues",
+  "crossword-abbreviations",
+  "word",
+  "common-crossword-answers",
+  "cryptic-crossword-indicators",
+  "crossword-tips",
+  "how-to-solve-crosswords",
 ] as const;
-
-function nameFor(slug: Entry[0]) {
-  if (slug === "daily-crossword") return "Daily Puzzle";
-  if (slug === "mini-crossword") return "Mini Crossword";
-  if (slug === "cryptic-crossword-helper") return "Cryptic Helper";
-  if (Object.hasOwn(tools, slug))
-    return tools[slug as keyof typeof tools].title;
-  return directory[slug as ExtraKey | keyof typeof activities][0];
-}
 
 function AllTools() {
   const sections = [
@@ -142,7 +109,6 @@ function AllTools() {
         description,
       ]),
     ],
-    ["Play and practise", play],
   ] as const;
   return (
     <div className="tool-directory">
@@ -165,7 +131,7 @@ function AllTools() {
               >
                 <ToolArt type={art} />
                 <div>
-                  <h3>{nameFor(slug)}</h3>
+                  <h3>{directoryLinks[slug][0]}</h3>
                   <p>{description}</p>
                 </div>
                 <ArrowRight size={18} aria-hidden />
@@ -177,12 +143,15 @@ function AllTools() {
       <section aria-label="Guides and reference">
         <h2>Guides and reference</h2>
         <div className="directory-reference">
-          {references.map(([href, title, Icon]) => (
-            <Link prefetch={false} href={href} key={href}>
-              <Icon size={20} aria-hidden />
-              {title}
-            </Link>
-          ))}
+          {references.map((slug) => {
+            const [title, Icon] = directoryLinks[slug];
+            return (
+              <Link prefetch={false} href={"/" + slug} key={slug}>
+                <Icon size={20} aria-hidden />
+                {title}
+              </Link>
+            );
+          })}
         </div>
       </section>
       <Schema
@@ -194,7 +163,7 @@ function AllTools() {
             .map(([slug], index) => ({
               "@type": "ListItem",
               position: index + 1,
-              name: nameFor(slug),
+              name: directoryLinks[slug][0],
               url: absolute("/" + slug),
             })),
         }}
@@ -273,7 +242,7 @@ export function DirectoryPage({ slug }: { slug: string }) {
     <div className={slug === "tools" ? "" : "narrow"}>
       <Breadcrumbs
         items={
-          slug === "tools"
+          slug === "tools" || activity
             ? [[path, title]]
             : [
                 ["/tools", "All tools"],

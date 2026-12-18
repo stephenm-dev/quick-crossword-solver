@@ -8,10 +8,11 @@ async function openMenu(page: Page) {
 }
 async function nav(page: Page, name: string) {
   await openMenu(page);
-  await page
-    .getByRole("navigation", { name: "Main" })
-    .getByRole("link", { name, exact: true })
-    .click();
+  const main = page.getByRole("navigation", { name: "Main" });
+  const link = main.getByRole("link", { name, exact: true });
+  if (!(await link.isVisible()))
+    await main.getByRole("button", { name: "Word tools" }).click();
+  await link.click();
 }
 
 async function changeTheme(page: Page, mode: "dark" | "light") {

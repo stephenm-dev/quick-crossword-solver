@@ -276,7 +276,7 @@ test("all translated solvers render on small screens with English examples", asy
         const nav = b(".topbar nav"),
           picker = b(".language-button"),
           brand = b(".topbar .brand");
-        const end = nav.width ? b(".topbar nav a:last-of-type") : brand;
+        const end = nav.width ? b(".topbar .nav-saved") : brand;
         return Math.max(
           document.documentElement.scrollWidth - innerWidth,
           document.dir === "rtl"
@@ -296,21 +296,70 @@ test("all translated solvers render on small screens with English examples", asy
       });
       expect(overflow, code + " width " + width).toBeLessThanOrEqual(1);
       if (width === 1151) {
-        for (const link of await page.locator(".nav-link span").all()) {
-          const lines = await link.evaluate((label) =>
-            Math.round(
-              label.clientHeight /
-                parseFloat(getComputedStyle(label).lineHeight),
-            ),
-          );
-          expect(lines, code + " desktop label").toBe(1);
-        }
+        const tools = page.getByRole("button", {
+          name: t.navTools,
+          exact: true,
+        });
+        await tools.click();
+        const groups = page.locator("#word-tools");
+        await expect(groups.locator("a")).toHaveCount(16);
+        await expect(
+          groups.getByRole("group", { name: t.navWordSolvers }),
+        ).toBeVisible();
+        await expect(
+          groups.getByRole("link", { name: t.navAnagram, exact: true }),
+        ).toHaveAttribute("href", "/" + code + "/anagram-solver");
+        await expect(
+          groups.getByRole("link", { name: t.finder, exact: true }),
+        ).toHaveAttribute("href", "/" + code + "/word-finder");
+        await expect(groups.locator("a[hreflang=en]")).toHaveCount(13);
+        await expect(groups.locator(".nav-language")).toHaveCount(12);
+        await expect(
+          groups.locator('a[href="/word-wheel-solver"]'),
+        ).toHaveAccessibleName(t.navWheel + " (" + t.english + ")");
+        const wrappedLabels = () =>
+          page
+            .locator(".nav-link span:visible")
+            .evaluateAll((labels) =>
+              labels
+                .filter(
+                  (label) =>
+                    label.clientHeight >
+                    parseFloat(getComputedStyle(label).lineHeight) + 1,
+                )
+                .map((label) => label.textContent),
+            );
+        expect(await wrappedLabels(), code + " tool labels").toEqual([]);
+        await tools.click();
+        const games = page.getByRole("button", {
+          name: t.navGames,
+          exact: true,
+        });
+        await games.click();
+        await expect(page.locator("#games a")).toHaveCount(3);
+        await expect(
+          page
+            .locator("#games")
+            .getByRole("link", { name: t.daily, exact: true }),
+        ).toHaveAttribute("href", "/" + code + "/daily-crossword");
+        await expect(page.locator("#games .nav-language")).toHaveCount(2);
+        expect(await wrappedLabels(), code + " game labels").toEqual([]);
+        await games.click();
       }
     }
     await page.locator(".menu-icon").click();
     const panel = page.locator("#navlinks");
     await expect(panel).toBeVisible();
     await expect(panel.getByRole("link", { name: t.saved })).toBeVisible();
+    await panel.getByRole("button", { name: t.navTools, exact: true }).click();
+    await expect(panel.locator("#word-tools a:visible")).toHaveCount(16);
+    expect(
+      await panel.evaluate((el) => el.scrollWidth - el.clientWidth),
+      code,
+    ).toBe(0);
+    await panel.getByRole("button", { name: t.navGames, exact: true }).click();
+    await expect(panel.locator("#word-tools")).toBeHidden();
+    await expect(panel.locator("#games a:visible")).toHaveCount(3);
     expect(
       await panel.evaluate((el) => el.scrollWidth - el.clientWidth),
       code,

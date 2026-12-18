@@ -40,7 +40,7 @@ export const activities = {
 export const collections = {
   tools: [
     "All word tools",
-    "Find an answer, explore a clue or try a fresh puzzle.",
+    "Solve crossword clues, rearrange letters or look up words and rhymes.",
   ],
   "crossword-clues": [
     "Crossword Clue Index",

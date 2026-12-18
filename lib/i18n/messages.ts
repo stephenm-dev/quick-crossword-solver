@@ -22,6 +22,25 @@ export type Messages = {
   large: string;
 
   navCrossword: string;
+  navTools: string;
+  navWordSolvers: string;
+  navCrosswordSolvers: string;
+  navGames: string;
+  navGuides: string;
+  navWheel: string;
+  navCryptic: string;
+  navCodeword: string;
+  navMini: string;
+  navWeekly: string;
+  navSynonyms: string;
+  navRhymes: string;
+  navLists: string;
+  navClues: string;
+  navAbbreviations: string;
+  navCommon: string;
+  navHowTo: string;
+  navTips: string;
+  navIndicators: string;
   navAnagram: string;
   crossword: string;
   anagram: string;

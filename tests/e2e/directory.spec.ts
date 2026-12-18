@@ -1,12 +1,20 @@
 import { expect, test } from "@playwright/test";
 
-test("the directory offers eight illustrated solvers, separate games and references", async ({
+test("the directory offers eight illustrated solvers and references without games", async ({
   page,
 }) => {
   await page.goto("/tools");
   const directory = page.locator(".tool-directory");
   const cards = directory.locator(".directory-card");
-  await expect(cards).toHaveCount(11);
+  await expect(cards).toHaveCount(8);
+  await expect(directory.getByText("Play and practise")).toHaveCount(0);
+  for (const game of [
+    "daily-crossword",
+    "mini-crossword",
+    "weekly-challenge",
+  ]) {
+    await expect(directory.locator(`a[href="/${game}"]`)).toHaveCount(0);
+  }
   const solvers = directory
     .getByRole("region", { name: /^(Main|Specialist) tools$/ })
     .getByRole("link");
@@ -25,15 +33,16 @@ test("the directory offers eight illustrated solvers, separate games and referen
     "/rhyming-dictionary",
   ]);
   const icons = cards.locator('svg[aria-hidden="true"]:first-child');
-  await expect(icons).toHaveCount(11);
+  await expect(icons).toHaveCount(8);
   expect(
     await icons.evaluateAll(
       (art) => new Set(art.map((svg) => svg.innerHTML)).size,
     ),
-  ).toBe(11);
+  ).toBe(8);
   const guides = directory.getByRole("region", {
     name: "Guides and reference",
   });
+  await expect(guides.getByRole("link")).toHaveCount(7);
   await expect(
     guides.getByRole("link", { name: "Crossword Abbreviations" }),
   ).toHaveAttribute("href", "/crossword-abbreviations");
@@ -46,6 +55,26 @@ test("the directory offers eight illustrated solvers, separate games and referen
   ]);
   await page.locator(".clue-directory a").click();
   await expect(page.locator(".clue-matches")).toContainText("ICE CREAM");
+});
+
+test("standalone games have their own breadcrumbs outside Word tools", async ({
+  page,
+}) => {
+  for (const path of ["/mini-crossword", "/weekly-challenge"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const schema = await page
+      .locator('script[type="application/ld+json"]')
+      .allTextContents();
+    const list = schema
+      .map((json) => JSON.parse(json))
+      .find((item) => item["@type"] === "BreadcrumbList");
+    expect(
+      list.itemListElement.map(
+        ({ item }: { item: string }) => new URL(item).pathname,
+      ),
+    ).toEqual(["/", path]);
+  }
 });
 
 test("a missing letter example uses the shared crossword search", async ({
