@@ -143,7 +143,9 @@ test("site name is consistent across the install manifest, links and homepage", 
       const menu = pos(".menu-icon");
       const language = pos(".language-button");
       const edge = menu.width ? menu.right : language.right;
-      const firstControl = menu.width ? language : pos(".topbar nav a");
+      const firstControl = menu.width
+        ? language
+        : pos(".topbar nav :is(button, a)");
       return [
         window.innerWidth - edge,
         firstControl.left - pos("header .brand").right,
