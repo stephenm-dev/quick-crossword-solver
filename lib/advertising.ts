@@ -1,4 +1,8 @@
 export const publisher = process.env.NEXT_PUBLIC_ADSENSE_CLIENT ?? "";
+// Site verification can be published before any ad units are configured.
+export const adsenseAccount = /^ca-pub-\d{16}$/.test(publisher)
+  ? publisher
+  : undefined;
 
 export const slots = {
   "below-solver": process.env.NEXT_PUBLIC_ADSENSE_BELOW_SOLVER,
@@ -9,7 +13,7 @@ export const slots = {
 };
 
 export function hasSlot(slot?: string) {
-  return /^ca-pub-\d{16}$/.test(publisher) && /^\d{10}$/.test(slot ?? "");
+  return !!adsenseAccount && /^\d{10}$/.test(slot ?? "");
 }
 
 export const adsEnabled = Object.values(slots).some(hasSlot);

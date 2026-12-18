@@ -10,7 +10,26 @@ The English crossword solver offers a [suggestion draft](components/ClueSuggesti
 
 Adapt `components/Information.tsx` to the actual operator, hosting and mail providers, retention periods, data transfers, complaints process and lawful bases. Check the notices and consent flows against the [ICO privacy notice guide](https://ico.org.uk/for-organisations/advice-for-small-organisations/privacy-notices-and-cookies/how-to-write-a-privacy-notice-and-what-goes-in-it) and [storage and access guidance](https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guidance-on-the-use-of-storage-and-access-technologies/how-do-we-comply-with-the-pecr-rules/). Assess which browser features qualify for an exception under the intended deployment. Recent search history, including the last unfinished search for each solver, starts enabled and can be switched off and cleared in Privacy settings. If explicit consent is required for this feature, change `rememberSearches` to require a saved “yes” and update its test and notice before launch. This implementation does not certify compliance.
 
-## Advertising
+## Google Analytics 4
+
+1. Create a GA4 web stream for the public HTTPS site. Under **Admin → Data streams**, open that stream and turn off [Enhanced measurement](https://support.google.com/analytics/answer/9216061?hl=en). The app sends its own page views. Automatic history, search or form tracking could duplicate visits or collect extra data.
+2. Set `NEXT_PUBLIC_GA_MEASUREMENT_ID` to the stream’s measurement ID in production and redeploy. Leave it empty to disable the tag and consent prompt. Keep Google signals and ad personalisation off.
+3. In a fresh browser profile, check the Network and Cookies panels before making a choice and after **Decline**. Expect no Google Analytics requests or cookies. Then opt in through **Privacy settings**, visit two tools and check [Realtime](https://support.google.com/analytics/answer/9271392?hl=en) for page views. Withdraw consent and confirm collection stops in open tabs.
+
+After **Accept**, the [tag](lib/google-analytics.ts) reports views of public sitemap pages. Google receives the page path, device and browser data, and network information. A path may identify a published word or clue guide. Search attribution can identify Google, Bing or DuckDuckGo from a recognised origin. The app excludes raw referrer URLs, search terms, URL queries, fragments, solver input, results, saved words and archive pages.
+
+The browser stores the decision under `cluefold.ga.v1`. The site sets a 90-day lifetime for the first-party `_ga` and `_ga_*` cookies. Withdrawal disables the tag, clears these cookies where possible and reloads tabs running the tag. Analytics, local search history, first-party performance reports and ad consent have separate controls.
+
+Run `npm run test:e2e -- tests/e2e/analytics.spec.ts` with the same public IDs used for the build. These tests intercept Google requests. For a release check that sends one real homepage visit, explicitly set `VERIFY_LIVE_GA=1`, `PLAYWRIGHT_BASE_URL` to the live HTTPS origin and `NEXT_PUBLIC_GA_MEASUREMENT_ID` to the live ID, then run `npm run test:e2e -- --project=desktop -g "live GA4 collection"`.
+
+## Prepare for AdSense review
+
+1. Check the live contact address, operator details and notices. Test the navigation and solvers on mobile, check for broken links and review the guides for [useful original content](https://support.google.com/adsense/answer/7299563?hl=en). Confirm the hosting plan allows commercial use.
+2. Add the public domain to **Sites** in AdSense. Set only `NEXT_PUBLIC_ADSENSE_CLIENT` for AdSense in production. Keep all five slot IDs empty and Auto ads off. Rebuild and deploy.
+3. Check the homepage source for the `google-adsense-account` meta tag. Open [ads.txt](https://quickcrosswordsolver.com/ads.txt) and match its single seller line to the account. The tag uses the `ca-pub-` prefix and the file uses `pub-`. A missing or malformed client ID omits the tag and returns HTTP 404 for the file.
+4. In AdSense, choose the [meta tag verification method](https://support.google.com/adsense/answer/12169212?hl=en) and select **Verify**. When the site is ready, select **Request review**. Leave ads off during the review.
+
+## Enable adverts after approval
 
 Every placement is independent. An empty or malformed client or slot ID renders no ad markup. Configured slots reserve a fixed area with CSS before hydration, including while consent is pending or refused. The untouched build has no ad space or advertising requests.
 
@@ -23,7 +42,7 @@ Every placement is independent. An empty or malformed client or slot ID renders 
 | `NEXT_PUBLIC_ADSENSE_MOBILE`       | Small-screen alternative to below-solver      |
 | `NEXT_PUBLIC_ADSENSE_FOOTER`       | Footer display slot ID                        |
 
-1. Set up the site and responsive display units in AdSense. Supply the 10-digit slot IDs you want. Publish the approved ads.txt record from the account. Keep Auto ads and overlays off. Check settings for ad size optimisation against the [responsive unit guidance](https://support.google.com/adsense/answer/9183363).
+1. Create responsive display units in AdSense. Keep Auto ads and overlays off. Check settings for ad size optimisation against the [responsive unit guidance](https://support.google.com/adsense/answer/9183363).
 2. Install your [Google-certified consent management platform](https://support.google.com/adsense/answer/13554116?hl=en-GB) and configure its UK and other regional rules, Google vendor disclosures, TCF integration and withdrawal controls. Review the [ICO advertising guidance](https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guidance-on-the-use-of-storage-and-access-technologies/how-do-the-rules-apply-to-online-advertising). A Quick Crossword Solver setting alone cannot grant permission to load ads.
 3. From a client component, subscribe to your platform’s final decision and each change, including changes across tabs. Pass the provider’s verified boolean for serving Google ads, and a function reopening the platform’s choices, to the following adapter. Treat missing or uncertain permission as denied. Keep the vendor’s actual consent signal available to Google.
 
@@ -36,11 +55,11 @@ Every placement is independent. An empty or malformed client or slot ID renders 
    ```
 
 4. Make the callback available on every page. A grant lets visible slots load AdSense. Withdrawal after a grant reloads the document to stop an already loaded third-party script. Have your provider persist withdrawal before the callback. Detached ad units cannot delete cookies set by another domain, so use the provider’s documented revocation process.
-5. Test with the provider’s test facilities and no live ad clicks. Check pending, denied and revoked consent, blocked scripts, navigation, rotation and narrow screens. Confirm no advertising request precedes consent, no ad covers controls and no layout shift occurs when ads load. Update notices for actual partners, storage durations and processing.
+5. Configure the 10-digit IDs for the placements you want. Use the provider’s test facilities and never click live ads. Check pending, denied and revoked consent, blocked scripts, navigation, rotation and narrow screens. Confirm no advertising request precedes consent, no ad covers controls and no layout shift occurs when ads load. Update notices for actual partners, storage durations and processing.
 
 The [browser policy](lib/security.ts) allows a small set of advertising origins only when valid IDs are configured. Confirm the required script, frame, image and connection origins on a test deployment with your actual consent provider. Add only reviewed HTTPS origins to the relevant directives and rebuild. Check [the script policy](SECURITY.md#how-the-script-policy-works) when introducing new scripts.
 
-## Search and page performance
+## First-party search and page performance
 
 Set `NEXT_PUBLIC_SEARCH_METRICS_PATH` only after providing a same-origin collector such as `/metrics/search`. Empty or external paths disable reporting. Users opt in through Privacy settings and can withdraw at any time. Bump the consent key in `lib/analytics.ts` if purposes change.
 
@@ -72,4 +91,4 @@ A zero limit disables suggestions. Each instance coalesces simultaneous identica
 
 Before connecting a paid provider, add a shared atomic quota, provider-side cost limits, timeouts, abuse protection and a clear opt-in explaining what leaves the device. Keep keys on the server. Verify output against the dictionary, label suggestions separately and keep provider text out of dictionary definitions. Revisit privacy notices and cache retention before accepting real clues.
 
-Check the local controls with `node --import tsx --test tests/ai.test.ts tests/privacy.test.ts`. The tests use fake providers and never contact an advertising or AI service.
+Check the local controls with `node --import tsx --test tests/ai.test.ts tests/privacy.test.ts tests/google-analytics.test.ts tests/ads-txt.test.ts`. These tests run without contacting the providers.

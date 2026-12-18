@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { adsEnabled } from "./lib/advertising";
+import { gaEnabled } from "./lib/google-analytics";
 import { securityHeaders } from "./lib/security";
 
 const config: NextConfig = {
@@ -24,6 +25,7 @@ const config: NextConfig = {
         headers: securityHeaders(
           process.env.NODE_ENV === "development",
           adsEnabled,
+          gaEnabled,
         ),
       },
       {

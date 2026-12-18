@@ -1,10 +1,15 @@
-// Only the optional AdSense integration needs external origins. Consent is
-// still required by AdSlot before the browser makes any request.
+// Allow each provider separately. The client still waits for permission.
 const adScript = "https://pagead2.googlesyndication.com";
 const adContent =
   "https://*.googlesyndication.com https://*.doubleclick.net https://*.googleadservices.com";
+const googleTag = "https://www.googletagmanager.com";
+const analytics = googleTag + " https://*.google-analytics.com";
 
-export function securityHeaders(development: boolean, ads: boolean) {
+export function securityHeaders(
+  development: boolean,
+  ads: boolean,
+  ga = false,
+) {
   // Next's static pages have different bootstrap scripts on each route.
   // scripts/secure-pages.mjs adds a second, per-document hash policy.
   const policy = [
@@ -15,6 +20,7 @@ export function securityHeaders(development: boolean, ads: boolean) {
     "form-action 'none'",
     "script-src 'self' 'unsafe-inline'" +
       (development ? " 'unsafe-eval'" : "") +
+      (ga ? " " + googleTag : "") +
       (ads ? " " + adScript : ""),
     "script-src-attr 'none'",
     "style-src 'self' 'unsafe-inline'",
@@ -23,8 +29,15 @@ export function securityHeaders(development: boolean, ads: boolean) {
     "worker-src 'self'" + (development ? " blob:" : ""),
     "connect-src 'self'" +
       (development ? " ws://localhost:* ws://127.0.0.1:*" : "") +
+      (ga
+        ? " " +
+          analytics +
+          " https://analytics.google.com https://region1.analytics.google.com"
+        : "") +
       (ads ? " " + adContent : ""),
-    "img-src 'self' data:" + (ads ? " " + adContent : ""),
+    "img-src 'self' data:" +
+      (ga ? " " + analytics : "") +
+      (ads ? " " + adContent : ""),
     "frame-src " + (ads ? adContent : "'none'"),
   ];
   const headers = [

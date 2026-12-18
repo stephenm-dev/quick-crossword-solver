@@ -2,6 +2,7 @@ import { brand, domain, contactAddress } from "@/lib/brand";
 import Link from "next/link";
 import { adsEnabled } from "@/lib/advertising";
 import { metricsEnabled } from "@/lib/analytics";
+import { gaEnabled } from "@/lib/google-analytics";
 import { PrivacySettings } from "./PrivacySettings";
 
 const email = contactAddress(
@@ -13,6 +14,32 @@ const contact = <a href={`mailto:${email}`}>{email}</a>;
 function OptionalServices() {
   return (
     <>
+      {gaEnabled && (
+        <>
+          <p>
+            Google Analytics 4 loads only if you agree. It helps us see which
+            pages people visit and how long they use them. Google receives the
+            public page path, browser and device details, and your IP address to
+            estimate your location. A page path can include the name of a word
+            or clue guide you visit. If you arrive from Google, Bing or
+            DuckDuckGo, we may record which search engine sent you. We exclude
+            search terms and anything you type into the solvers. We use these
+            reports only to improve the site.
+          </p>
+          <p>
+            Google Analytics sets first-party cookies on this site. The{" "}
+            <code>_ga</code> cookie distinguishes visitors and{" "}
+            <code>_ga_*</code> cookies keep track of visits. We set their
+            lifetime to 90 days and disable advertising features. You can
+            withdraw consent at any time in Privacy settings below. This stops
+            further measurement. Read{" "}
+            <a href="https://policies.google.com/technologies/partner-sites">
+              how Google uses information from partner sites
+            </a>
+            .
+          </p>
+        </>
+      )}
       {metricsEnabled ? (
         <p>
           If you agree, we measure loading speed, responsiveness and layout
@@ -140,12 +167,12 @@ export function Information({
           </p>
           <h2>When you visit or contact us</h2>
           <p>
-            Our hosting provider receives technical details such as your IP
-            address, browser, the page or file requested and the time. This
-            includes word pages you open. We rely on our legitimate interest in
-            running a reliable, secure site and investigating errors. Logs are
-            needed only as long as necessary to diagnose problems and handle
-            security incidents.
+            Vercel, our hosting provider, receives technical details such as
+            your IP address, browser, the page or file requested and the time.
+            This includes word pages you open. We rely on our legitimate
+            interest in running a reliable, secure site and investigating
+            errors. Logs are needed only as long as necessary to diagnose
+            problems and handle security incidents.
           </p>
           <p>
             If you email us, our email provider processes your address and

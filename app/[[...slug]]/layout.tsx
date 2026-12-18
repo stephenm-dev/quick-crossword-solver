@@ -4,11 +4,15 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Navigation } from "@/components/Navigation";
 import { PrivacySettings } from "@/components/PrivacySettings";
+import { AnalyticsConsent } from "@/components/AnalyticsConsent";
+import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { AdSlot } from "@/components/AdSlot";
 import { Brand } from "@/components/Art";
 import { site, coreLinks, lists, resources } from "@/lib/seo";
 import { WebVitals } from "@/components/WebVitals";
 import { metricsEnabled } from "@/lib/analytics";
+import { gaEnabled } from "@/lib/google-analytics";
+import { adsenseAccount } from "@/lib/advertising";
 import { languageTag, pageLanguage, routeFor, tools } from "@/lib/i18n/locales";
 import { dailyLabels } from "@/lib/i18n/daily-copy";
 import { clueBank } from "@/lib/i18n/clue-bank";
@@ -34,6 +38,9 @@ const serif = localFont({
 
 export const metadata: Metadata = {
   metadataBase: site,
+  other: adsenseAccount
+    ? { "google-adsense-account": adsenseAccount }
+    : undefined,
   icons: { apple: "/quick-crossword-solver-192.png" },
   title: `${brand} | Word Puzzle Tools`,
   description:
@@ -93,10 +100,12 @@ export default async function Layout({
             {t?.skip ?? "Skip to content"}
           </a>
           {metricsEnabled && <WebVitals />}
+          {gaEnabled && <GoogleAnalytics />}
           <Navigation />
           <main id="main" className="wrap">
             {children}
           </main>
+          {gaEnabled && <AnalyticsConsent />}
           <AdSlot placement="footer" />
           <footer className="footer">
             <div className="wrap">

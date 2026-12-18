@@ -5,6 +5,13 @@ import { X } from "lucide-react";
 import Link from "next/link";
 import { useTranslation } from "./i18n/Translation";
 import {
+  gaChoice,
+  gaEnabled,
+  saveGAChoice,
+  subscribeGA,
+} from "@/lib/google-analytics";
+import { analyticsCopy } from "@/lib/i18n/analytics";
+import {
   allowsMetrics,
   metricsEnabled,
   rememberSearches,
@@ -21,12 +28,19 @@ import {
 import "./privacy.css";
 
 export function PrivacySettings({ className }: { className?: string }) {
-  const { t } = useTranslation();
+  const { t, code } = useTranslation();
   const title = t?.privacySettings ?? "Privacy settings";
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
+  const analyticsInfo = useId();
   const [remember, setRemember] = useState(false);
   const [metrics, setMetrics] = useState(false);
+  const savedAnalytics = useSyncExternalStore(
+    subscribeGA,
+    gaChoice,
+    () => false,
+  );
+  const [analytics, setAnalytics] = useState<boolean | null>(null);
   const [error, setError] = useState(false);
   const permission = useSyncExternalStore(
     subscribeAds,
@@ -37,12 +51,19 @@ export function PrivacySettings({ className }: { className?: string }) {
   function open() {
     setRemember(rememberSearches());
     setMetrics(allowsMetrics());
+    setAnalytics(null);
     setError(false);
     dialog.current?.showModal();
   }
 
   function save() {
     try {
+      if (gaEnabled && (analytics !== null || savedAnalytics === null)) {
+        if (!saveGAChoice(analytics ?? false)) {
+          setError(true);
+          return;
+        }
+      }
       saveMetricsChoice(metrics);
       saveHistoryChoice(remember);
       dialog.current?.close();
@@ -90,6 +111,20 @@ export function PrivacySettings({ className }: { className?: string }) {
           {t?.historyInfo ??
             "Keep up to 20 searches and the last unfinished search for each solver on this device. Turning this off clears both."}
         </p>
+        {gaEnabled && (
+          <>
+            <label>
+              <input
+                type="checkbox"
+                aria-describedby={analyticsInfo}
+                checked={analytics ?? savedAnalytics ?? false}
+                onChange={(e) => setAnalytics(e.target.checked)}
+              />
+              Google Analytics
+            </label>
+            <p id={analyticsInfo}>{analyticsCopy[code].description}</p>
+          </>
+        )}
         {metricsEnabled && (
           <>
             <label>
