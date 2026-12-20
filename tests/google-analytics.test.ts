@@ -72,6 +72,20 @@ test("Google Analytics requires its own permission, sends clean page views and s
   assert.equal(gaChoice(), true);
   assert.equal(changed.mock.callCount(), 2);
   assert.equal(values.get(key), "yes");
+  const previousFlag = process.env.NEXT_PUBLIC_PAGES_PRODUCTION;
+  try {
+    process.env.NEXT_PUBLIC_PAGES_PRODUCTION = "1";
+    tab.location.hostname = "quick-crossword-solver.pages.dev";
+    assert.equal(gaChoice(), false);
+    gaPageView("/");
+    assert.equal(window.dataLayer, undefined);
+    tab.location.hostname = "quickcrosswordsolver.com";
+    assert.equal(gaChoice(), true);
+  } finally {
+    if (previousFlag === undefined)
+      delete process.env.NEXT_PUBLIC_PAGES_PRODUCTION;
+    else process.env.NEXT_PUBLIC_PAGES_PRODUCTION = previousFlag;
+  }
   gaPageView("/");
   gaPageView("/");
   gaPageView("/?clue=secret#private");

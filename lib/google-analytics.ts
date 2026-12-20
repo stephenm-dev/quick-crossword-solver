@@ -1,3 +1,5 @@
+import { domain } from "./brand";
+
 // Keep GA consent independent of both first-party timings and advertising.
 const key = "cluefold.ga.v1";
 export const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "";
@@ -14,9 +16,17 @@ declare global {
   }
 }
 
+// The same production export is accessible on pages.dev. Do not count
+// those visits in the live stream, even with a saved preference.
+export function gaAvailable() {
+  if (!gaEnabled || typeof window === "undefined") return false;
+  if (process.env.NEXT_PUBLIC_PAGES_PRODUCTION !== "1") return true;
+  const host = window.location.hostname;
+  return host === domain || host === "127.0.0.1" || host === "localhost";
+}
+
 export function gaChoice(): boolean | null {
-  if (!gaEnabled || storageFailed || typeof window === "undefined")
-    return false;
+  if (!gaAvailable() || storageFailed) return false;
   try {
     const choice = window.localStorage.getItem(key);
     return choice === null ? null : choice === "yes";
@@ -64,7 +74,7 @@ export function subscribeGA(notify: () => void) {
 }
 
 export function saveGAChoice(allowed: boolean) {
-  if (!gaEnabled || typeof window === "undefined") return false;
+  if (!gaAvailable()) return false;
   try {
     window.localStorage.setItem(key, allowed === true ? "yes" : "no");
     storageFailed = false;

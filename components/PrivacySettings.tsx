@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import Link from "next/link";
 import { useTranslation } from "./i18n/Translation";
 import {
+  gaAvailable,
   gaChoice,
   gaEnabled,
   saveGAChoice,
@@ -35,6 +36,11 @@ export function PrivacySettings({ className }: { className?: string }) {
   const analyticsInfo = useId();
   const [remember, setRemember] = useState(false);
   const [metrics, setMetrics] = useState(false);
+  const showAnalytics = useSyncExternalStore(
+    subscribeGA,
+    gaAvailable,
+    () => gaEnabled,
+  );
   const savedAnalytics = useSyncExternalStore(
     subscribeGA,
     gaChoice,
@@ -58,7 +64,7 @@ export function PrivacySettings({ className }: { className?: string }) {
 
   function save() {
     try {
-      if (gaEnabled && (analytics !== null || savedAnalytics === null)) {
+      if (showAnalytics && (analytics !== null || savedAnalytics === null)) {
         if (!saveGAChoice(analytics ?? false)) {
           setError(true);
           return;
@@ -111,7 +117,7 @@ export function PrivacySettings({ className }: { className?: string }) {
           {t?.historyInfo ??
             "Keep up to 20 searches and the last unfinished search for each solver on this device. Turning this off clears both."}
         </p>
-        {gaEnabled && (
+        {showAnalytics && (
           <>
             <label>
               <input

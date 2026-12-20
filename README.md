@@ -85,11 +85,21 @@ Run the desktop and mobile checks with `PAGES_PREVIEW=1 CHROME_CHANNEL=chrome np
 
 Use the free Pages Git integration for `stephenm-dev/quick-crossword-solver`. Set the Pages production branch to `codex/cloudflare-pages-test`, disable builds for other branches, choose no framework preset, and run `npm run build:pages` from the repository root with output directory `out`. Use Node 24 as specified by `.nvmrc`. Keep development dependencies installed for the build.
 
-Use only the automatically assigned `pages.dev` address. It is a public test site. Leave custom domains, Functions, production credentials and paid services off. Vercel continues to serve the live domain from `main`.
+Use only the automatically assigned `pages.dev` address for the test project. Leave custom domains, Functions, production credentials and paid services off that project.
 
 The Pages build sets `NEXT_PUBLIC_PAGES_PREVIEW` internally. The homepage and main solver links wait until navigation to fetch other pages. After the page loads, supported browsers can prepare the search worker during idle time. Data Saver skips this step. The dictionary and clue files are fetched only when a search needs them. The standard Next.js build keeps its default link and worker behaviour.
 
-## Publish to Vercel
+## Cloudflare Pages production
+
+Use a separate Git project for `codex/cloudflare-pages-production`. Choose no framework preset, Node 24, the repository root, `npm run build:pages:production` and output directory `out`. Disable preview branch builds. Set `NEXT_PUBLIC_GA_MEASUREMENT_ID` and `NEXT_PUBLIC_ADSENSE_CLIENT` in the production build environment. For local production checks, export these two variables in the shell before running the build. The build validates the public IDs and fails if verification, indexing or script policies are missing.
+
+The production site uses the existing domain and sitemap. The Pages hostnames are excluded from indexing and Analytics. GA4 waits for visitor consent. The publisher tag and `ads.txt` stay available during AdSense review. The build disables ad units until a separate release integrates consent and approved ad placements. The site uses static hosting only.
+
+After a release run `node scripts/check-pages-production.mjs https://quickcrosswordsolver.com`. Check that `www` redirects to the apex with the original path and query. Keep email and Search Console DNS records intact.
+
+For rollback, first check the previous healthy deployment in Pages. If the host itself is unavailable, verify the Vercel backup is ready, restore its original DNS-only web records and check HTTPS, redirects and verification files again. Vercel tracks `main` independently. It does not automatically follow the Pages production branch. Keep commercial ads off on Hobby.
+
+## Vercel backup
 
 1. Confirm the public domain and mailbox. **quickcrosswordsolver.com, hello@quickcrosswordsolver.com and the operator name Quick Crossword Solver are examples.** Set `NEXT_PUBLIC_SITE_URL` to the final HTTPS origin without a path, `NEXT_PUBLIC_CONTACT_EMAIL` to a working address and `NEXT_PUBLIC_SITE_OPERATOR` to the actual operator. Contact opens a mail application. Review the notices in [Information.tsx](components/Information.tsx) against the real hosting, email and data arrangements.
 2. Put the source, lockfile, data, public dictionary and notices in a Git repository. Keep private environment files out of Git. Import the repository as a [Next.js project on Vercel](https://vercel.com/docs/frameworks/full-stack/nextjs) with this directory as its root. Choose a hosting plan appropriate for commercial use and check its transfer allowance.

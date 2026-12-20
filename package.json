@@ -9,6 +9,7 @@
     "dev": "next dev",
     "build": "next build && node scripts/secure-pages.mjs && node scripts/offline.mjs",
     "build:pages": "node --import tsx scripts/pages-preview.ts",
+    "build:pages:production": "node --import tsx scripts/pages-preview.ts --production",
     "preview:pages": "npx --yes wrangler@4.176.0 pages dev out --ip 127.0.0.1 --port 8788 --compatibility-date=2026-12-16",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
