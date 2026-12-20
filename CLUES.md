@@ -26,6 +26,7 @@ Use Node.js 24, the packages installed by `npm ci`, Python 3.9 or later with SQL
 ```sh
 npm run clues
 npm run clues:check
+npm run daily:check
 npm run verify
 ```
 
@@ -40,6 +41,12 @@ Keep the following generated files in version control with the source changes.
 - [public/dictionary/clues](public/dictionary/clues) contains compressed WordNet definitions grouped by answer length and a separate file for phrases. Keep the embedded [licence notices](DICTIONARY.md#data-and-attribution).
 
 The ignored `.clue-data/` directory holds local working files. Each rebuild replaces `.clue-data/crossword.sqlite3`. Make corrections in the source files so they survive the next rebuild.
+
+## Add a clue guide
+
+Check the [clue directory](lib/directory.ts) for a similar guide first. When two clues lead to much the same list, add the new wording to the solver and expand the existing guide. For a distinct clue, add a row to `additionalGuides` with a URL slug, the exact clue text, a short solving tip and an example pattern such as `?R?T?` for “Angry”. Use capital letters and one question mark per unknown square. Omit spaces and hyphens from the pattern.
+
+Include the title in a relevant group in `topics`. The index and sitemap pick up the guide automatically. [The guide tests](tests/enhancements.test.ts) check that each example fits one listed answer and that the solver ranks it first with its printed length. If a new answer creates a second match, add a crossing to the example. If the daily check finds another answer of the same length for a published puzzle, make the new clue more specific and rebuild. Keep the published puzzle unchanged.
 
 ## Check an answer and its source
 

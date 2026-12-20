@@ -207,13 +207,22 @@ export function ListPage({ list }: { list: List }) {
 }
 
 const solvingTips: Record<string, string> = {
+  BEE: "In “Insect said to exist” (3), the word “said” signals a sound. Read BE aloud to get BEE.",
   BLUE: "A clue like “Sad colour” gives two ways to get BLUE. It describes both a low mood and the colour of a clear sky.",
+  CHEDDAR:
+    "Look for a cheese hidden in “watched darts”. Join the last four letters of WATCHED to the first three of DARTS to get CHEDDAR.",
   GREY: "Check the third letter. British crosswords usually use GREY, while the American spelling GRAY fits the same four squares.",
+  IOTA: "Try “A tiny amount in radio talk” (4). Read across the space in radIO TAlk to find IOTA.",
+  IRATE:
+    "Read “I judge” as I RATE. Close the gap to get IRATE, a five-letter answer for “Angry”.",
   MELON:
     "Rearrange LEMON to make MELON. Both are fruits, so look for a word like “mixed” and check whether the first letter is M or L.",
   OXFORD:
     "The clue “University city” also fits CAMBRIDGE. OXFORD takes six squares and CAMBRIDGE takes nine. A crossing X confirms the shorter answer.",
   PEAR: "Try “Fruit from a couple, we hear” (4). A couple is a PAIR. The words “we hear” tell you to say it aloud to get PEAR.",
+  THYME:
+    "A change of first letter turns RHYME into a herb. Keep HYME and replace the R with T to get THYME.",
+  TUBA: "Look across the gap in “bathtub advert”. Take TUB from the end of the first word and A from the start of the next to find TUBA.",
 };
 
 export function WordPage({ word }: { word: string }) {

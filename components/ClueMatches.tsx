@@ -13,20 +13,18 @@ import { enumerationOf } from "@/lib/enumeration";
 
 export function ClueMatches({
   answers,
+  example,
 }: {
   answers: { word: string; definition?: string; related: string[] }[];
+  example: string;
 }) {
   const { code, t } = useTranslation();
   const r = resultText[code];
   const sizes = [...new Set(answers.map((w) => countLetters(w.word)))].sort(
     (a, b) => a - b,
   );
-  const [n, setLength] = useState(0);
   const [pattern, setPattern] = useState("");
-  function select(length: number) {
-    setLength(length);
-    setPattern("?".repeat(length));
-  }
+  const n = pattern.length;
   const filtered = answers.filter(({ word }) => {
     const letters = word.replace(/[ -]/g, "");
     return (
@@ -37,15 +35,29 @@ export function ClueMatches({
   });
   return (
     <div className="panel preview clue-matches">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
+        <p>Choose a length to check your crossing letters.</p>
+        <button
+          type="button"
+          className="text-action"
+          onClick={() => setPattern(example)}
+        >
+          Try <span className="font-mono tracking-wider">{example}</span>
+        </button>
+      </div>
       <div className="flex gap-2 flex-wrap items-center">
-        <button type="button" onClick={() => select(0)} aria-pressed={n === 0}>
+        <button
+          type="button"
+          onClick={() => setPattern("")}
+          aria-pressed={n === 0}
+        >
           {r.allLengths}
         </button>
         {sizes.map((size) => (
           <button
             type="button"
             key={size}
-            onClick={() => select(size)}
+            onClick={() => setPattern("?".repeat(size))}
             aria-pressed={n === size}
           >
             {letterCount(code, size)}

@@ -77,6 +77,35 @@ test("clue guides filter crossings and link to the relevant word and back", asyn
   await expect(page.locator(".more")).toContainText("Scottish city");
 });
 
+test("clue examples fill editable tiles, reset and link to the answer", async ({
+  page,
+}) => {
+  await page.goto("/crossword-clue/type-of-cheese");
+  const guide = page.locator(".clue-matches");
+  const words = guide.locator(".match-word");
+  const tiles = guide.getByRole("textbox");
+  const all = await words.allTextContents();
+  expect(all).toContain("RICOTTA");
+  const example = guide.getByRole("button", { name: "Try C??DD??" });
+  await example.click();
+  await expect(tiles).toHaveCount(7);
+  await expect(tiles.first()).toHaveValue("C");
+  await expect(tiles.nth(1)).toHaveValue("");
+  await expect(words).toHaveText(["CHEDDAR"]);
+  await tiles.first().fill("X");
+  await expect(words).toHaveCount(0);
+  await guide.getByRole("button", { name: "All lengths" }).click();
+  await expect(tiles).toHaveCount(0);
+  await expect(words).toHaveText(all);
+  await expect(page).toHaveURL(/\/crossword-clue\/type-of-cheese$/);
+  await example.click();
+  await guide.getByRole("link", { name: "CHEDDAR" }).click();
+  await expect(page).toHaveURL(/\/word\/cheddar$/);
+  await expect(
+    page.locator(".word-page").getByRole("link", { name: "Type of cheese" }),
+  ).toHaveAttribute("href", "/crossword-clue/type-of-cheese");
+});
+
 test("standalone games have their own breadcrumbs outside Word tools", async ({
   page,
 }) => {

@@ -8,6 +8,9 @@ import {
 } from "../lib/solve-help";
 import { stageAnagram, takeAnagram } from "../lib/handoff";
 import { cluePages, relatedClueGuides } from "../lib/directory";
+import { readDictionary, readPhrases } from "../lib/dictionary";
+import { createSearchEngine } from "../lib/engine";
+import { enumerationOf } from "../lib/enumeration";
 import clues from "../data/generated/editorial.json";
 
 test("a pasted enumeration resizes empty tiles and protects existing letters", () => {
@@ -46,14 +49,30 @@ test("wordplay suggestions fit the enumeration and transfer once", () => {
   });
   assert.equal(takeAnagram(), undefined);
 });
-test("every published clue guide has independently searchable answers", () => {
-  for (const { title } of cluePages)
-    assert.ok(
-      Object.values(clues).some((list) =>
+test("each guide example singles out one answer and ranks it first in the solver", async () => {
+  const search = createSearchEngine(
+    async (length) => readDictionary(length),
+    async () => readPhrases(),
+  );
+  for (const { title, example } of cluePages) {
+    assert.match(example, /^(?=.*[A-Z])(?=.*\?)[A-Z?]{2,20}$/, title);
+    const pattern = new RegExp("^" + example.replaceAll("?", ".") + "$");
+    const matches = Object.entries(clues).filter(
+      ([word, list]) =>
+        pattern.test(word.replace(/[ -]/g, "")) &&
         list.some((item) => item.toLowerCase() === title.toLowerCase()),
-      ),
-      title,
     );
+    assert.equal(matches.length, 1, title + " " + example);
+    const [[answer]] = matches;
+    const [first] = await search({
+      mode: "crossword",
+      clue: title,
+      enumeration: enumerationOf(answer),
+      pattern: example,
+    });
+    assert.equal(first?.word, answer, title);
+    assert.equal(first.match, "clue", title);
+  }
 });
 
 test("related guides lead to different clues on the same topic", () => {
@@ -62,6 +81,10 @@ test("related guides lead to different clues on the same topic", () => {
     ["Colour", "Primary colour"],
     ["English city", "Scottish city"],
     ["British river", "River"],
+    ["Small stream", "River"],
+    ["Garden tool", "Flower"],
+    ["Woodwind instrument", "Brass instrument"],
+    ["Type of cheese", "Kitchen utensil"],
   ]) {
     const related = relatedClueGuides(title).map((page) => page.title);
     assert.ok(related.includes(expected), title);

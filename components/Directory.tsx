@@ -204,8 +204,7 @@ export function DirectoryPage({ slug }: { slug: string }) {
             <p>{guide.tip}</p>
           </div>
         </div>
-        <p className="mb-4">Choose a length to check your crossing letters.</p>
-        <ClueMatches answers={answers} />
+        <ClueMatches key={slug} answers={answers} example={guide.example} />
         <Schema
           value={{
             "@type": "ItemList",
