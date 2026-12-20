@@ -89,6 +89,15 @@ test("sitemap resolves to unique, linked, server-rendered pages", async ({
     for (const block of json)
       expect(JSON.parse(block[1])["@context"]).toBe("https://schema.org");
     for (const match of html.matchAll(/<a [^>]*?href="(\/[^"#?]*)/g)) {
+      // The Cloudflare edge rewrites public mailto links before serving HTML.
+      if (match[1] === "/cdn-cgi/l/email-protection") {
+        expect(response.headers()["cf-ray"]).toBeTruthy();
+        expect(["/contact", "/privacy"]).toContain(path);
+        expect(html.slice(match.index)).toMatch(
+          /^<a [^>]*href="\/cdn-cgi\/l\/email-protection#[0-9a-f]+"/i,
+        );
+        continue;
+      }
       expect(
         permitted.has(match[1]),
         path + " links to " + match[1],

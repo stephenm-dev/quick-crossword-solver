@@ -3,15 +3,16 @@ import Link from "next/link";
 import { adsEnabled } from "@/lib/advertising";
 import { metricsEnabled } from "@/lib/analytics";
 import { gaEnabled } from "@/lib/google-analytics";
+import { ContactLink } from "./ContactLink";
 import { PrivacySettings } from "./PrivacySettings";
 
-const email = contactAddress(
+const [local, host] = contactAddress(
   process.env.NEXT_PUBLIC_CONTACT_EMAIL || `hello@${domain}`,
-);
+).split("@");
 const operator = process.env.NEXT_PUBLIC_SITE_OPERATOR || brand;
 const hostingProvider =
   process.env.CF_PAGES_PREVIEW === "1" ? "Cloudflare Pages" : "Vercel";
-const contact = <a href={`mailto:${email}`}>{email}</a>;
+const contact = <ContactLink local={local} host={host} />;
 
 function OptionalServices() {
   return (
