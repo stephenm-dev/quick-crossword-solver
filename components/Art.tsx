@@ -1,4 +1,5 @@
 import { brand } from "@/lib/brand";
+import { routePrefetch } from "@/lib/prefetch";
 import Link from "next/link";
 
 export function Brand({ href = "/" }: { href?: string }) {
@@ -6,6 +7,7 @@ export function Brand({ href = "/" }: { href?: string }) {
   return (
     <Link
       href={href}
+      prefetch={routePrefetch}
       aria-label={href === "/" ? brand + " home" : brand}
       className="brand"
       dir="ltr"

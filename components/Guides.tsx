@@ -4,6 +4,7 @@ import Link from "next/link";
 import { tools, wordLists, featuredWords, type ToolKey } from "@/lib/catalogue";
 import { getWords, readPhrases } from "@/lib/dictionary";
 import { puzzles } from "@/lib/puzzles";
+import { routePrefetch } from "@/lib/prefetch";
 
 function toolLink(slug: ToolKey) {
   return ["/" + slug, tools[slug].title];
@@ -232,7 +233,10 @@ export function ToolGuide({ slug }: { slug: ToolKey }) {
         <p>
           Enter <strong>ST?NE</strong> and choose five letters. The blank can
           move to any position. It can supply the O in{" "}
-          <Link href="/word/stone">STONE</Link> or the P in SPENT.
+          <Link href="/word/stone" prefetch={routePrefetch}>
+            STONE
+          </Link>{" "}
+          or the P in SPENT.
         </p>
         <p>
           To fix letters in place, choose <strong>Add crossing letters</strong>.
@@ -268,9 +272,12 @@ export function ToolGuide({ slug }: { slug: ToolKey }) {
         <h2>From LISTEN to SILENT</h2>
         <p>
           Try LISTEN above. All six letters appear once in{" "}
-          <Link href="/word/silent">SILENT</Link>. If your clue mentions festive
-          decorations, the same letters also make TINSEL. Use the length filter
-          to see shorter options such as LENT or TILE.
+          <Link href="/word/silent" prefetch={routePrefetch}>
+            SILENT
+          </Link>
+          . If your clue mentions festive decorations, the same letters also
+          make TINSEL. Use the length filter to see shorter options such as LENT
+          or TILE.
         </p>
         <p>
           For a cryptic crossword, check whether a word like “mixed” or “broken”
@@ -296,8 +303,11 @@ export function ToolGuide({ slug }: { slug: ToolKey }) {
         </p>
         <p>
           Check the second square next. P gives you{" "}
-          <Link href="/word/apple">APPLE</Link> and M gives you AMPLE. You can
-          also add the clue “Orchard fruit” to bring APPLE to the top.
+          <Link href="/word/apple" prefetch={routePrefetch}>
+            APPLE
+          </Link>{" "}
+          and M gives you AMPLE. You can also add the clue “Orchard fruit” to
+          bring APPLE to the top.
         </p>
         <LinkList
           links={[
@@ -324,8 +334,10 @@ export function ToolGuide({ slug }: { slug: ToolKey }) {
       </p>
       <p>
         For a UK crossword, check spelling before you change a crossing answer.{" "}
-        <Link href="/word/theatre">THEATRE</Link> and THEATER share five opening
-        letters, but the last two are reversed.
+        <Link href="/word/theatre" prefetch={routePrefetch}>
+          THEATRE
+        </Link>{" "}
+        and THEATER share five opening letters, but the last two are reversed.
       </p>
       <LinkList
         links={[

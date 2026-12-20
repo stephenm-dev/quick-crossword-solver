@@ -12,6 +12,7 @@ execFileSync(process.execPath, ["node_modules/next/dist/bin/next", "build"], {
   env: {
     ...process.env,
     CF_PAGES_PREVIEW: "1",
+    NEXT_PUBLIC_PAGES_PREVIEW: "1",
     NEXT_PUBLIC_SITE_URL: "https://" + domain,
     NEXT_PUBLIC_ADSENSE_CLIENT: "",
     NEXT_PUBLIC_GA_MEASUREMENT_ID: "",

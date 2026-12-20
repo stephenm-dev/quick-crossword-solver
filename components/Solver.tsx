@@ -10,6 +10,7 @@ import {
   Lightbulb,
 } from "lucide-react";
 import type { SearchQuery, WordResult } from "@/lib/engine";
+import { pagesPreview } from "@/lib/prefetch";
 import { useHistory, useSpelling } from "@/lib/preferences";
 import { rememberSearches, recordSearch } from "@/lib/analytics";
 import { CrosswordFields } from "./CrosswordFields";
@@ -91,6 +92,12 @@ function scrollBehaviour() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ? "instant"
     : "smooth";
+}
+
+function startSearchWorker() {
+  return new Worker(new URL("../lib/search.worker.ts", import.meta.url), {
+    type: "module",
+  });
 }
 
 const finderFields = [
@@ -187,13 +194,47 @@ export function Solver({
   const counter = useRef(0);
   const { history, record, clearHistory } = useHistory();
   const searches = history.filter((item) => item.mode === mode);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // On dedicated tool pages, fetch just the worker scripts in idle time.
+    // The worker requests dictionary data only when handed a valid search.
+    let idle: number | undefined;
+    function prepare() {
+      if (worker.current || document.hidden) return;
+      try {
+        const pending = startSearchWorker();
+        worker.current = pending;
+        pending.onerror = () => {
+          pending.terminate();
+          if (worker.current === pending) worker.current = null;
+        };
+      } catch {
+        // A normal search will retry and show the existing error if needed.
+      }
+    }
+    function schedule() {
+      idle = window.requestIdleCallback(prepare);
+    }
+    const connection = (
+      navigator as Navigator & {
+        connection?: { saveData?: boolean };
+      }
+    ).connection;
+    if (
+      pagesPreview &&
+      rememberDraft &&
+      !connection?.saveData &&
+      typeof window.requestIdleCallback === "function"
+    ) {
+      if (document.readyState === "complete") schedule();
+      else window.addEventListener("load", schedule, { once: true });
+    }
+    return () => {
+      window.removeEventListener("load", schedule);
+      if (idle !== undefined) window.cancelIdleCallback(idle);
       worker.current?.terminate();
       worker.current = null;
-    },
-    [],
-  );
+    };
+  }, [rememberDraft]);
   useEffect(() => {
     if (completed && target.current) {
       target.current.querySelector("h2")?.focus({ preventScroll: true });
@@ -280,10 +321,7 @@ export function Solver({
       );
     }
     try {
-      const w = (worker.current ??= new Worker(
-        new URL("../lib/search.worker.ts", import.meta.url),
-        { type: "module" },
-      ));
+      const w = (worker.current ??= startSearchWorker());
       w.onmessage = ({ data }) => {
         if (data.id !== counter.current) return;
         if (data.error) return failed();

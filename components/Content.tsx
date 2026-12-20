@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Plus } from "lucide-react";
 import type { SearchQuery } from "@/lib/engine";
+import { routePrefetch } from "@/lib/prefetch";
 import { absolute } from "@/lib/seo";
 import { DailyPuzzle } from "./DailyPuzzle";
 import { Solver } from "./Solver";
@@ -62,13 +63,18 @@ export function MoreTools() {
     <section className="more">
       <div className="section-heading">
         <h2>More word tools</h2>
-        <Link href="/tools" className="text-action">
+        <Link href="/tools" className="text-action" prefetch={routePrefetch}>
           All tools <ArrowRight size={17} />
         </Link>
       </div>
       <div className="tool-links">
         {tools.map(([type, href, name, desc]) => (
-          <Link className="panel tool-link" href={href} key={type}>
+          <Link
+            className="panel tool-link"
+            href={href}
+            key={type}
+            prefetch={routePrefetch}
+          >
             <ToolArt type={type} />
             <div>
               <h3>{name}</h3>

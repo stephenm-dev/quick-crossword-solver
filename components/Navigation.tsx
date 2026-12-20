@@ -21,6 +21,7 @@ import {
   type ReactNode,
 } from "react";
 import { usePreference, useSpelling } from "@/lib/preferences";
+import { routePrefetch } from "@/lib/prefetch";
 import { ReadingSettings } from "./ReadingSettings";
 import { Brand, ToolArt } from "./Art";
 import { LanguagePicker } from "./i18n/LanguagePicker";
@@ -159,7 +160,7 @@ export function Navigation() {
       <Link
         key={slug}
         href={href}
-        prefetch={saved ? undefined : false}
+        prefetch={saved ? routePrefetch : false}
         hrefLang={englishOnly ? "en" : undefined}
         className={saved ? "nav-saved" : "nav-link"}
         title={saved ? title : undefined}

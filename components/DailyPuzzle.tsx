@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { DailyArt } from "@/components/Art";
 import { LetterTiles } from "@/components/LetterTiles";
+import { routePrefetch } from "@/lib/prefetch";
 import {
   addDays,
   archiveSize,
@@ -368,7 +369,9 @@ export function DailyPuzzle({
           <div>
             {compact ? (
               <h2>
-                <Link href={dailyPath}>{t?.daily ?? "Daily Puzzle"}</Link>
+                <Link href={dailyPath} prefetch={routePrefetch}>
+                  {t?.daily ?? "Daily Puzzle"}
+                </Link>
               </h2>
             ) : (
               <h1>{past ? "Past puzzle" : (t?.daily ?? "Daily Puzzle")}</h1>
@@ -417,6 +420,7 @@ export function DailyPuzzle({
         <div className="daily-foot">
           <Link
             href={dailyPath}
+            prefetch={routePrefetch}
             title={t?.dailyLink ?? "See your daily puzzle and streak"}
           >
             <Flame

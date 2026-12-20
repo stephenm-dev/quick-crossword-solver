@@ -87,6 +87,8 @@ Use the free Pages Git integration for `stephenm-dev/quick-crossword-solver`. Se
 
 Use only the automatically assigned `pages.dev` address. It is a public test site. Leave custom domains, Functions, production credentials and paid services off. Vercel continues to serve the live domain from `main`.
 
+The Pages build sets `NEXT_PUBLIC_PAGES_PREVIEW` internally. The homepage and main solver links wait until navigation to fetch other pages. After the page loads, supported browsers can prepare the search worker during idle time. Data Saver skips this step. The dictionary and clue files are fetched only when a search needs them. The standard Next.js build keeps its default link and worker behaviour.
+
 ## Publish to Vercel
 
 1. Confirm the public domain and mailbox. **quickcrosswordsolver.com, hello@quickcrosswordsolver.com and the operator name Quick Crossword Solver are examples.** Set `NEXT_PUBLIC_SITE_URL` to the final HTTPS origin without a path, `NEXT_PUBLIC_CONTACT_EMAIL` to a working address and `NEXT_PUBLIC_SITE_OPERATOR` to the actual operator. Contact opens a mail application. Review the notices in [Information.tsx](components/Information.tsx) against the real hosting, email and data arrangements.

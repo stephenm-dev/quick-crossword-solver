@@ -8,6 +8,7 @@ import { ArrowRight, Lightbulb } from "lucide-react";
 import type { SearchQuery, WordResult } from "@/lib/engine";
 import { parseEnumeration } from "@/lib/enumeration";
 import { stageAnagram } from "@/lib/handoff";
+import { routePrefetch } from "@/lib/prefetch";
 import { suggestionFor } from "@/lib/solve-help";
 
 type Crossword = Extract<SearchQuery, { mode: "crossword" }>;
@@ -18,6 +19,7 @@ export function TransferCrossings({ pattern }: { pattern: string }) {
   return (
     <Link
       href={routeFor(code, "anagram")}
+      prefetch={routePrefetch}
       onClick={() => stageAnagram("", pattern)}
     >
       {fieldCopy(code)?.transfer ?? "Use crossings in Anagram Solver"}{" "}
@@ -81,6 +83,7 @@ export function SearchHelp({
       {letters && (
         <Link
           href={routeFor(code, "anagram")}
+          prefetch={routePrefetch}
           onClick={() => stageAnagram(letters, query.pattern)}
         >
           {f?.tryAnagram(letters) ?? `Try ${letters} as an anagram`}{" "}
@@ -91,7 +94,7 @@ export function SearchHelp({
         <TransferCrossings pattern={query.pattern} />
       )}
       {clue && (
-        <Link href="/cryptic-crossword-helper">
+        <Link href="/cryptic-crossword-helper" prefetch={routePrefetch}>
           {f?.cryptic ?? "Check for cryptic wordplay"}
         </Link>
       )}

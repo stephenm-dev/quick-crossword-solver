@@ -1,4 +1,5 @@
 import { brand } from "@/lib/brand";
+import { routePrefetch } from "@/lib/prefetch";
 import localFont from "next/font/local";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -150,17 +151,21 @@ export default async function Layout({
                 <span>
                   © {new Date().getFullYear()} {brand}
                 </span>
-                <Link href="/privacy" hrefLang="en">
+                <Link href="/privacy" hrefLang="en" prefetch={routePrefetch}>
                   {t?.privacy ?? "Privacy Policy"}
                 </Link>
-                <Link href="/cookies" hrefLang="en">
+                <Link href="/cookies" hrefLang="en" prefetch={routePrefetch}>
                   {t?.cookies ?? "Cookie Policy"}
                 </Link>
-                <Link href="/terms" hrefLang="en">
+                <Link href="/terms" hrefLang="en" prefetch={routePrefetch}>
                   {t?.terms ?? "Terms of Use"}
                 </Link>
                 {t && (
-                  <Link href="/dictionary-sources" hrefLang="en">
+                  <Link
+                    href="/dictionary-sources"
+                    hrefLang="en"
+                    prefetch={routePrefetch}
+                  >
                     {t.sources}
                   </Link>
                 )}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { getMessages } from "@/lib/i18n/messages";
+import { routePrefetch } from "@/lib/prefetch";
 import {
   languageAlternates,
   languageTag,
@@ -117,7 +118,12 @@ export function LocalPage({ code, tool }: Props) {
         <h2>{t.help}</h2>
         <p>{t.coverage}</p>
         <p>{t.data}</p>
-        <Link className="text-action" href="/tools" hrefLang="en">
+        <Link
+          className="text-action"
+          href="/tools"
+          hrefLang="en"
+          prefetch={routePrefetch}
+        >
           {t.englishTools}
           <ArrowRight size={18} />
         </Link>
