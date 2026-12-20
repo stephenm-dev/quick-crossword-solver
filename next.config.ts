@@ -2,21 +2,11 @@ import type { NextConfig } from "next";
 import { adsEnabled } from "./lib/advertising";
 import { gaEnabled } from "./lib/google-analytics";
 import { securityHeaders } from "./lib/security";
+import { dictionaryCache, guideRedirects, workerHeaders } from "./lib/hosting";
 
-const config: NextConfig = {
-  devIndicators: false,
-  poweredByHeader: false,
-  // Unknown paths bypass the language-aware root layout.
-  experimental: { globalNotFound: true },
-  // All artwork is bundled. The site has no need for an image proxy.
-  images: { unoptimized: true },
-  // Preserve the existing canonical addresses of the original guides.
+const serverRoutes: NextConfig = {
   async redirects() {
-    return ["shade-or-hue", "very-happy"].map((slug) => ({
-      source: "/crossword-clue/" + slug,
-      destination: "/clue/" + slug,
-      permanent: true,
-    }));
+    return guideRedirects;
   },
   async headers() {
     return [
@@ -30,26 +20,28 @@ const config: NextConfig = {
       },
       {
         source: "/sw.js",
-        headers: [
-          { key: "Cache-Control", value: "no-cache, must-revalidate" },
-          {
-            key: "Content-Security-Policy",
-            value:
-              "default-src 'none'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'",
-          },
-        ],
+        headers: workerHeaders,
       },
       {
         source: "/:assets(dictionary|extra)/:path*",
         headers: [
-          {
-            key: "Cache-Control",
-            value: "public, max-age=86400, stale-while-revalidate=604800",
-          },
+          { key: "Cache-Control", value: dictionaryCache },
           { key: "X-Robots-Tag", value: "noindex" },
         ],
       },
     ];
   },
+};
+
+const config: NextConfig = {
+  devIndicators: false,
+  poweredByHeader: false,
+  // Unknown paths bypass the language-aware root layout.
+  experimental: { globalNotFound: true },
+  images: { unoptimized: true },
+  // The separate Pages build emits its own _headers and _redirects.
+  ...(process.env.CF_PAGES_PREVIEW === "1"
+    ? { output: "export" }
+    : serverRoutes),
 };
 export default config;

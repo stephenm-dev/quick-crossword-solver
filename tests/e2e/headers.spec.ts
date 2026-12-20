@@ -7,6 +7,8 @@ test.skip(
   "Checks the production build with integrations disabled",
 );
 
+const pagesPreview = process.env.PAGES_PREVIEW === "1";
+
 test("every static page has a restrictive HTTP policy and hashes for only its inline scripts", async ({
   request,
 }) => {
@@ -14,9 +16,10 @@ test("every static page has a restrictive HTTP policy and hashes for only its in
   for (const path of [
     "/",
     ...staticSlugs.map((slug) => "/" + slug),
+    "/daily-crossword/archive",
     "/unknown-route",
   ]) {
-    const response = await request.get(path);
+    const response = await request.get(path, { maxRedirects: 0 });
     expect(response.status(), path).toBe(path === "/unknown-route" ? 404 : 200);
     const headers = response.headers();
     expect(headers["x-frame-options"], path).toBe("DENY");
@@ -41,6 +44,13 @@ test("every static page has a restrictive HTTP policy and hashes for only its in
     );
     expect(policy, path).not.toMatch(/unsafe-eval|https?:|\*/);
     const html = await response.text();
+    if (pagesPreview) {
+      expect(headers["x-robots-tag"], path).toMatch(/\bnoindex\b/i);
+      expect(html, path).not.toContain('name="google-adsense-account"');
+      if (path === "/unknown-route") {
+        expect(html).toContain("Open Crossword Solver");
+      }
+    }
     const tag = html.match(
       /<meta http-equiv="Content-Security-Policy" content="([^"]+)"\/>/,
     );

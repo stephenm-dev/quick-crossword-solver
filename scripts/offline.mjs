@@ -1,22 +1,22 @@
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join, relative, sep } from "node:path";
 
 // This runs after Next has named all client chunks, including the search workers.
 // Only public, anonymous resources belong in the opt-in download.
+const preview = process.argv.includes("--pages");
+const assetDir = preview ? "out" : "public";
+const chunkDir = preview ? "out/_next" : ".next";
 const buildId = readFileSync(".next/BUILD_ID", "utf8").trim();
-const chunks = readdirSync(".next/static", {
+const chunks = readdirSync(chunkDir + "/static", {
   recursive: true,
   withFileTypes: true,
 })
   .filter((file) => file.isFile() && /\.(js|woff2|css)$/.test(file.name))
-  .map(
-    (file) =>
-      "/_next/" +
-      (file.parentPath + "/" + file.name)
-        .replaceAll("\\", "/")
-        .split(".next/")
-        .pop(),
-  );
+  .map((file) => {
+    const path = relative(chunkDir, join(file.parentPath, file.name));
+    return "/_next/" + path.split(sep).join("/");
+  });
 const pages = [
   "/",
   "/tools",
@@ -85,8 +85,8 @@ const assets = {
   "/favicon.ico": "",
 };
 for (const path of chunks)
-  assets[path] = integrity(path.replace("/_next/", ".next/"));
-for (const path of publicFiles) assets[path] = integrity("public" + path);
+  assets[path] = integrity(path.replace("/_next/", chunkDir + "/"));
+for (const path of publicFiles) assets[path] = integrity(assetDir + path);
 
 const source = readFileSync("scripts/worker.js", "utf8");
 const manifest = `const PAGES=${JSON.stringify(pages)}, ASSETS=${JSON.stringify(assets)};\n`;
@@ -98,7 +98,7 @@ const revision = createHash("sha256")
   .update(source)
   .digest("hex");
 writeFileSync(
-  "public/sw.js",
+  assetDir + "/sw.js",
   `const CACHE="cluefold-offline-${revision}";\n` + manifest + source,
 );
 console.log(

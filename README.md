@@ -66,6 +66,27 @@ If Google Chrome is already installed, `CHROME_CHANNEL=chrome npm run verify` us
 
 For a development check against an existing server, run `PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 npm run test:e2e`. The SEO, HTTP header and offline tests run on desktop. Offline, HTTP header and production script policy checks require a production build and are skipped on an external test URL. The remaining tests cover desktop and phone layouts. Automated accessibility checks cover a subset of WCAG. Include real-device keyboard, zoom, VoiceOver and TalkBack checks when changing controls.
 
+## Test Cloudflare Pages locally
+
+Run the following commands in a separate checkout if you also have `next start` running. Both builds use the `.next` directory. The Pages build writes an independent static site to `out/`. It needs no Cloudflare login, API token, payment method or DNS change.
+
+```sh
+npm run build:pages
+WRANGLER_SEND_METRICS=false npm run preview:pages
+```
+
+Visit [the local Pages preview](http://127.0.0.1:8788). The first run uses npm to fetch the pinned Wrangler CLI. It serves the files on your own computer. No Pages Functions, remote data stores or tunnels are needed. Stop it with Ctrl+C.
+
+Run the desktop and mobile checks with `PAGES_PREVIEW=1 CHROME_CHANNEL=chrome npm run test:e2e`. Omit `CHROME_CHANNEL=chrome` to use Playwright's Chromium. The tests reuse the local preview or start it automatically. Leave `PLAYWRIGHT_BASE_URL` unset. The preview suite refuses external targets.
+
+[The preview build](scripts/pages-preview.ts) disables ads, Analytics and search metrics, keeps canonical URLs and sitemap entries on the live domain, and sends `X-Robots-Tag: noindex`. The export includes redirect rules, security headers, per-page script hashes and an offline worker built from the exported assets. It checks the [Pages Free file limits](https://developers.cloudflare.com/pages/platform/limits/). Keep the complete export, including the Next.js navigation files. Use `npm run build` to restore a standard build before running `npm start`.
+
+## Cloudflare Pages test site
+
+Use the free Pages Git integration for `stephenm-dev/quick-crossword-solver`. Set the Pages production branch to `codex/cloudflare-pages-test`, disable builds for other branches, choose no framework preset, and run `npm run build:pages` from the repository root with output directory `out`. Use Node 24 as specified by `.nvmrc`. Keep development dependencies installed for the build.
+
+Use only the automatically assigned `pages.dev` address. It is a public test site. Leave custom domains, Functions, production credentials and paid services off. Vercel continues to serve the live domain from `main`.
+
 ## Publish to Vercel
 
 1. Confirm the public domain and mailbox. **quickcrosswordsolver.com, hello@quickcrosswordsolver.com and the operator name Quick Crossword Solver are examples.** Set `NEXT_PUBLIC_SITE_URL` to the final HTTPS origin without a path, `NEXT_PUBLIC_CONTACT_EMAIL` to a working address and `NEXT_PUBLIC_SITE_OPERATOR` to the actual operator. Contact opens a mail application. Review the notices in [Information.tsx](components/Information.tsx) against the real hosting, email and data arrangements.

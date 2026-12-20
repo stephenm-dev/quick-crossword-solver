@@ -9,6 +9,8 @@ const email = contactAddress(
   process.env.NEXT_PUBLIC_CONTACT_EMAIL || `hello@${domain}`,
 );
 const operator = process.env.NEXT_PUBLIC_SITE_OPERATOR || brand;
+const hostingProvider =
+  process.env.CF_PAGES_PREVIEW === "1" ? "Cloudflare Pages" : "Vercel";
 const contact = <a href={`mailto:${email}`}>{email}</a>;
 
 function OptionalServices() {
@@ -167,9 +169,9 @@ export function Information({
           </p>
           <h2>When you visit or contact us</h2>
           <p>
-            Vercel, our hosting provider, receives technical details such as
-            your IP address, browser, the page or file requested and the time.
-            This includes word pages you open. We rely on our legitimate
+            {hostingProvider}, our hosting provider, receives technical details
+            such as your IP address, browser, the page or file requested and the
+            time. This includes word pages you open. We rely on our legitimate
             interest in running a reliable, secure site and investigating
             errors. Logs are needed only as long as necessary to diagnose
             problems and handle security incidents.

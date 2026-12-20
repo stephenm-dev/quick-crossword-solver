@@ -5,12 +5,14 @@ import { join } from "node:path";
 // The HTTP policy applies everywhere. Tighten it for each static document
 // with hashes of its exact Next.js boot code, without a per-request server.
 // Read the compiled policy so .env.local and hosted builds agree on ads.
-const { headers } = JSON.parse(
-  readFileSync(".next/routes-manifest.json", "utf8"),
-);
-const policy = headers
-  .find(({ source }) => source === "/:path*")
-  ?.headers.find(({ key }) => key === "Content-Security-Policy")?.value;
+const preview = process.argv.includes("--pages");
+const policy = preview
+  ? readFileSync("out/_headers", "utf8").match(
+      /^  Content-Security-Policy: (.+)$/m,
+    )?.[1]
+  : JSON.parse(readFileSync(".next/routes-manifest.json", "utf8"))
+      .headers.find(({ source }) => source === "/:path*")
+      ?.headers.find(({ key }) => key === "Content-Security-Policy")?.value;
 const source = policy
   ?.split("; ")
   .find((part) => part.startsWith("script-src "));
@@ -58,11 +60,11 @@ function protect(html, file) {
 }
 
 // Include error pages and Next's cached copies used by next start.
-const dir = ".next/server";
+const dir = preview ? "out" : ".next/server";
 const pages = readdirSync(dir, { recursive: true }).filter((name) =>
   name.endsWith(".html"),
 );
-if (!pages.includes(join("app", "index.html")))
+if (!pages.includes(preview ? "index.html" : join("app", "index.html")))
   throw Error("No static homepage found");
 for (const page of pages) {
   const file = join(dir, page);

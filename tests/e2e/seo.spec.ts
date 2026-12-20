@@ -15,6 +15,8 @@ test("sitemap resolves to unique, linked, server-rendered pages", async ({
     (m) => new URL(m[1]),
   );
   const origin = urls[0].origin;
+  if (process.env.PAGES_PREVIEW === "1")
+    expect(origin).toBe("https://quickcrosswordsolver.com");
   expect(await (await request.get("/robots.txt")).text()).toContain(
     origin + "/sitemap.xml",
   );
