@@ -30,3 +30,23 @@ test("all public word list filters produce useful results", async () => {
     assert.ok(result.length >= 42, list.slug);
   }
 });
+
+test("crossing examples return every named answer with the list filters applied", async () => {
+  const search = createSearchEngine(async (n) => readDictionary(n));
+  for (const { example, slug, query } of wordLists) {
+    if (!example) continue;
+    const { pattern, tip } = example;
+    const result = await search({ ...query, pattern });
+    const answers = new Set(result.map(({ word }) => word));
+    const examples = tip.match(/\b[A-Z]{3,}\b/g) ?? [];
+    assert.ok(examples.length, slug);
+    for (const word of examples) {
+      if (word.length === pattern.length) {
+        assert.ok(
+          answers.has(word),
+          `${slug} should find ${word} with ${pattern}`,
+        );
+      }
+    }
+  }
+});

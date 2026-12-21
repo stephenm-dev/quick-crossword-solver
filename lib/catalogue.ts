@@ -4,20 +4,72 @@ import { cluePages, extraTools, activities, collections } from "./directory";
 import type { SearchQuery } from "./engine";
 import { featuredWords } from "./featured";
 export { featuredWords } from "./featured";
+type ListExample = { pattern: string; tip: string };
+const lengthExamples: Partial<Record<number, ListExample>> = {
+  5: {
+    pattern: "R?B?N",
+    tip: "A red-breasted garden bird gives ROBIN. Check for an O in the second square and an I in the fourth.",
+  },
+  7: {
+    pattern: "THEAT??",
+    tip: "British THEATRE and American THEATER fit the same seven squares. Check the final two crossings to decide which spelling to use.",
+  },
+  9: {
+    pattern: "????FINCH",
+    tip: "Check the fourth crossing. L gives BULLFINCH, F gives CHAFFINCH and D gives GOLDFINCH.",
+  },
+};
+
 export const wordLists: {
   slug: string;
   title: string;
   query: Extract<SearchQuery, { mode: "finder" }>;
+  example?: ListExample;
 }[] = [
   {
     slug: "5-letter-words/starting-with/s",
     title: "5-letter words starting with S",
     query: { mode: "finder", startsWith: "S", length: 5 },
+    example: {
+      pattern: "SP??E",
+      tip: "A church tower might have a SPIRE. For “garden tool”, try SPADE. An A in the third square still leaves SPARE for “extra”.",
+    },
+  },
+  {
+    slug: "5-letter-words/ending-in/y",
+    title: "5-letter words ending in Y",
+    query: { mode: "finder", endsWith: "Y", length: 5 },
+    example: {
+      pattern: "DAI?Y",
+      tip: "The fourth letter separates DAILY (“every day”), DAIRY (“milk shop”) and DAISY (“flower”).",
+    },
   },
   {
     slug: "6-letter-words/ending-in/er",
     title: "6-letter words ending in ER",
     query: { mode: "finder", endsWith: "ER", length: 6 },
+    example: {
+      pattern: "RU??ER",
+      tip: "Try RUNNER for “athlete”, RUDDER for “steering device” or RUBBER for “eraser” in a British puzzle. Each has a different double letter.",
+    },
+  },
+  {
+    slug: "7-letter-words/starting-with/s",
+    title: "7-letter words starting with S",
+    query: { mode: "finder", startsWith: "S", length: 7 },
+    example: {
+      pattern: "S???ION",
+      tip: "For “railway stop” try STATION. If the second letter is E, check the third square for C in SECTION (“part”) or S in SESSION (“sitting”).",
+    },
+  },
+  {
+    slug: "9-letter-words/ending-in/tion",
+    title: "9-letter words ending in TION",
+    query: { mode: "finder", endsWith: "TION", length: 9 },
+    example: {
+      pattern: "E????TION",
+      tip: "EDUCATION fits “schooling” and ELEVATION fits “height”. Both end in ATION, so a crossing near the start is more useful.",
+    },
   },
   {
     slug: "words-with-double-letters",
@@ -33,6 +85,7 @@ export const wordLists: {
     slug: i + 3 + "-letter-words",
     title: i + 3 + "-letter words",
     query: { mode: "finder" as const, length: i + 3 },
+    example: lengthExamples[i + 3],
   })),
   ...Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ", (letter) => ({
     slug: "words-starting-with/" + letter.toLowerCase(),
@@ -94,10 +147,10 @@ export type InfoKey = keyof typeof info;
 export const tools = {
   "crossword-solver": {
     title: "Crossword Solver",
-    seo: "Crossword Clue Solver – UK Answers and Patterns",
+    seo: "UK Crossword Clue Solver",
     subtitle: "Search by clue or fill in the letters you know from your grid.",
     description:
-      "Find crossword answers by clue, answer length and known letters. Compare possible meanings with a British English dictionary.",
+      "Enter a crossword clue with its length, like “Garden bird (5)”. Compare answers, check crossing letters and see British spellings first.",
     initial: { mode: "crossword" },
     faqs: [
       [
@@ -139,7 +192,7 @@ export const tools = {
   },
   "anagram-solver": {
     title: "Anagram Solver",
-    seo: "Anagram Solver – Unscramble Letters into Words",
+    seo: "Anagram Solver – Unscramble Letters",
     subtitle:
       "Rearrange your letters to find exact anagrams and shorter words.",
     description:
@@ -185,7 +238,7 @@ export const tools = {
   },
   "word-finder": {
     title: "Word Finder",
-    seo: "Word Finder – Search by Starting, Ending or Missing Letters",
+    seo: "Word Finder by Length and Letters",
     subtitle:
       "Combine letters, patterns and word length to narrow down your list.",
     description:

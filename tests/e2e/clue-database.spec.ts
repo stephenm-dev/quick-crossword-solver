@@ -72,3 +72,19 @@ test("alternative clue URLs redirect permanently to the existing guides", async 
     expect(target.pathname).toBe("/clue/" + slug);
   }
 });
+
+test("garden bird guide compares five-letter answers and tests the crossing letters", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator('a[href="/crossword-clue/garden-bird"]').first().click();
+  await expect(page).toHaveTitle(/Garden Bird Crossword Clue.*5 Letters/i);
+  const guide = page.locator(".clue-matches");
+  await guide.getByRole("button", { name: "5 letters", exact: true }).click();
+  const answers = guide.locator(".match-word");
+  await expect(answers).toHaveCount(2);
+  await expect(guide.getByText("FINCH", { exact: true })).toBeVisible();
+  await expect(guide.getByText("ROBIN", { exact: true })).toBeVisible();
+  await guide.getByRole("button", { name: /Try.*\?O\?I\?/ }).click();
+  await expect(answers).toHaveText(["ROBIN"]);
+});

@@ -1,11 +1,13 @@
 import { brand } from "@/lib/brand";
 import { Faq, Tool, MoreTools, Schema } from "@/components/Content";
 import { absolute, meta } from "@/lib/seo";
+import { routePrefetch } from "@/lib/prefetch";
+import Link from "next/link";
 
 export const metadata = meta(
   "/",
-  `${brand} – Crossword Clues & Missing Letters`,
-  "Solve a crossword clue with known letters or a pattern, unscramble anagrams and try a daily puzzle. Use the English solver with instructions in ten languages.",
+  `${brand} UK – Clues & Missing Letters`,
+  "Solve UK crossword clues for free. Enter a clue, known letters or both to find British English answers. Try the anagram solver or today’s puzzle.",
 );
 
 export default function Home() {
@@ -26,6 +28,25 @@ export default function Home() {
         path="/"
       />
       <MoreTools />
+      <section className="reading">
+        <h2>Which word fits the grid?</h2>
+        <p>
+          For the clue “
+          <Link href="/crossword-clue/garden-bird" prefetch={routePrefetch}>
+            garden bird
+          </Link>
+          ”, four squares could give WREN and five could give ROBIN. For nine
+          squares ending in FINCH, try the{" "}
+          <Link
+            href="/crossword-solver/missing-letters"
+            prefetch={routePrefetch}
+          >
+            missing letter finder
+          </Link>{" "}
+          with <strong>????FINCH</strong> and fill in a crossing letter to
+          narrow it down.
+        </p>
+      </section>
       <Faq
         items={[
           [

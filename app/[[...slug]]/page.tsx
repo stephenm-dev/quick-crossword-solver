@@ -83,10 +83,13 @@ export async function generateMetadata(props: Props) {
   const list = wordLists.find((i) => i.slug === key);
   if (!list) notFound();
   const words = wordsFor(list);
+  const samples = new Intl.ListFormat("en-GB").format(words.slice(0, 3));
+  const count = words.length.toLocaleString("en-GB");
   return meta(
     path,
-    list.title + " – English Word List",
-    `Browse ${words.length.toLocaleString("en-GB")} ${list.title.toLowerCase()} including ${words.slice(0, 3).join(", ")}. Filter by known letters, word length and more.`,
+    list.title,
+    `${list.title} include ${samples}. Filter ${count} words by crossing letters` +
+      (list.example ? ` or try ${list.example.pattern} in Word Finder.` : "."),
     !words.length,
   );
 }

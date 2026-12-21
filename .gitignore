@@ -13,6 +13,8 @@ playwright-report/
 test-results/
 __pycache__/
 .clue-data/
+*-Performance-on-Search-*.zip
+seo-reports/
 
 cluefold-source.zip
 quick-crossword-solver-source.zip

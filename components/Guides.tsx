@@ -87,6 +87,16 @@ export function HowTo() {
         grid gives you a different fifth letter, go back and check the crossing
         answer as well.
       </p>
+      <h2>Let the clue decide between close matches</h2>
+      <p>
+        With DAI?Y on the grid, “Every day” suggests DAILY, while “Flower”
+        suggests DAISY. A crossing R would give DAIRY instead. You can check
+        other{" "}
+        <Link href="/5-letter-words/ending-in/y" prefetch={routePrefetch}>
+          five-letter words ending in Y
+        </Link>{" "}
+        if one of the first three letters is uncertain.
+      </p>
       <h2>Keep moving</h2>
       <p>
         If a clue won’t come, work in another corner. When you return, try a
@@ -260,6 +270,12 @@ export function ToolGuide({ slug }: { slug: ToolKey }) {
           links={[
             ["/word", "Browse word lists"],
             ["/5-letter-words", "5-letter words"],
+            ["/5-letter-words/ending-in/y", "5-letter words ending in Y"],
+            [
+              "/7-letter-words/starting-with/s",
+              "7-letter words starting with S",
+            ],
+            ["/9-letter-words/ending-in/tion", "9-letter words ending in TION"],
             ["/words-ending-in/ing", "Words ending in ING"],
             ["/words-with-double-letters", "Words with double letters"],
           ]}

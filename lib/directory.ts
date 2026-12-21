@@ -114,7 +114,7 @@ export const clueGuides = [
   [
     "river",
     "River",
-    "Nearby towns can be more useful than the number of squares. Look for a place name in the clue, then test whether the river runs through it.",
+    "For a river with 5 letters, RHINE and RHONE share four squares. Check the middle letter for I or O. A city in the clue can settle it too. Try SEINE for Paris, CLYDE for Glasgow or TRENT for Nottingham.",
     "?HI??",
   ],
   [
@@ -159,14 +159,20 @@ const additionalGuides = [
   [
     "english-city",
     "English city",
-    "DURHAM, EXETER, LONDON and OXFORD all fit six squares. An X in the second square leaves EXETER or OXFORD. Check the last letter for R or D. A mention of the river Wear points to DURHAM.",
+    "For 3 letters, a cathedral in the Fens suggests ELY. With 4 letters, try BATH for a Roman spa or YORK for a Minster. In a six-letter city with X second, a final R gives EXETER and a final D gives OXFORD.",
     "?X???D",
   ],
   [
     "fruit",
     "Fruit",
-    "A four-letter fruit beginning with P could be PEAR or PLUM. Check the second square for E or L. If the clue has two meanings, try DATE for a calendar entry or KIWI for a flightless bird.",
-    "P?A?",
+    "For a fruit with 7 letters, check the last square first. An A suggests SATSUMA. If the answer ends in T, a double R points to CURRANT and a Q in the middle gives KUMQUAT. With four squares, try PEAR or PLUM for a fruit beginning with P.",
+    "???Q??T",
+  ],
+  [
+    "citrus-fruit",
+    "Citrus fruit",
+    "Two citrus fruits fit 7 letters. Check the middle square for S in SATSUMA or Q in KUMQUAT. With ten squares, a breakfast fruit served in halves suggests GRAPEFRUIT.",
+    "?A?S??A",
   ],
   [
     "colour",
@@ -195,26 +201,50 @@ const additionalGuides = [
   [
     "bird-of-prey",
     "Bird of prey",
-    "For four squares, HAWK and KITE both contain K. Check whether the K comes first or last. A bird hovering over a verge suggests KESTREL, while a night hunter might be an OWL.",
-    "???K",
+    "For a bird of prey with 6 letters, try FALCON. A kestrel or a peregrine is a type of falcon. If the clue asks for the kestrel itself, count 7 squares. With 4 letters, a K at the start gives KITE and a K at the end gives HAWK.",
+    "?A?C?N",
   ],
   [
     "garden-bird",
     "Garden bird",
-    "A red breast suggests ROBIN. For nine squares ending in FINCH, check the fourth letter. An F gives CHAFFINCH with a double F, while a D gives GOLDFINCH.",
+    "For a garden bird with 5 letters, try ROBIN for a red breast or FINCH for a seed eater. The pattern ?O?I? fits ROBIN. With 7 letters, double N suggests DUNNOCK and double R suggests SPARROW. For 9 letters ending in FINCH, check the fourth square for F in CHAFFINCH or D in GOLDFINCH.",
     "?O?I?",
+  ],
+  [
+    "water-bird",
+    "Water bird",
+    "A water bird with 4 letters could be COOT, DUCK, SWAN or TEAL. Look for a second meaning. Zero in cricket gives DUCK and a blue-green colour gives TEAL. A white bill suggests COOT, while a red one tipped with yellow points to the seven-letter MOORHEN.",
+    "?E?L",
+  ],
+  [
+    "seabird",
+    "Seabird",
+    "For 6 letters, look for a double letter in the third and fourth squares. PUFFIN has FF and a colourful summer bill. GANNET has NN and dives for fish. With four squares, a change of direction heard aloud sounds like TERN.",
+    "??FF??",
   ],
   [
     "english-county",
     "English county",
-    "County names often end in SHIRE, which can give you five crossings. A reference to the White Cliffs of Dover points to the shorter answer KENT.",
-    "?E?T",
+    "For an English county with 5 letters, try DEVON for Exeter or ESSEX for a double S. With 7 letters, NORFOLK and SUFFOLK share their final four squares. A reference to Norwich points to NORFOLK and Ipswich suggests SUFFOLK.",
+    "?E?O?",
   ],
   [
     "scottish-city",
     "Scottish city",
-    "Think of the Granite City for ABERDEEN and the capital for EDINBURGH. PERTH is also the name of a city in Australia.",
-    "?B?R?E?N",
+    "Two Scottish cities on the Tay fit different grids. PERTH takes 5 letters and DUNDEE takes 6, ending in a double E. For a city on the Clyde try GLASGOW, and for the Granite City try ABERDEEN.",
+    "D???EE",
+  ],
+  [
+    "welsh-city",
+    "Welsh city",
+    "For a Welsh city with 7 letters, an X in the fourth square gives WREXHAM. A river can help too. CARDIFF stands on the Taff and NEWPORT on the Usk. The Welsh name Abertawe points to SWANSEA.",
+    "???X??M",
+  ],
+  [
+    "european-capital",
+    "European capital",
+    "If a European capital has 6 letters and ends in LIN, check the third letter. R gives BERLIN and B gives DUBLIN. For four squares, a reference to the Tiber suggests ROME and a Norwegian fjord suggests OSLO.",
+    "??B?IN",
   ],
   [
     "stringed-instrument",
@@ -225,8 +255,8 @@ const additionalGuides = [
   [
     "singing-voice",
     "Singing voice",
-    "The length helps separate ALTO, TENOR and SOPRANO. Try a high female part for SOPRANO and a lower one for ALTO.",
-    "?E?O?",
+    "For a high singing voice with 7 letters, try SOPRANO. Check for O in both the second and last squares. For a male voice between TENOR and BASS, try the eight-letter BARITONE.",
+    "?O?R??O",
   ],
   [
     "season",
@@ -360,10 +390,59 @@ export const cluePages = [
   {
     slug: "crossword-clues/british-rivers",
     title: "British river",
-    tip: "For three-letter answers, the first crossing can be decisive. TAY and WYE both contain Y but in different positions. For six letters, try checking the final two squares of THAMES, MERSEY and SEVERN.",
-    example: "????ES",
+    tip: "For a British river with 4 letters ending in E, a Yorkshire city can narrow it down. AIRE flows through Leeds and OUSE through York. With 3 letters, TAY and WYE both contain Y but in different squares.",
+    example: "?I?E",
   },
 ];
+
+// Highlight useful lengths on the existing guide, keeping one URL per clue.
+const guideSnippets: Record<string, [title: string, description: string]> = {
+  "Garden bird": [
+    "Garden Bird Crossword Clue – 5 Letters & More",
+    "ROBIN and FINCH both fit a garden bird clue with 5 letters. Check crossing letters, compare 7-letter birds and find answers from 4 to 10 letters.",
+  ],
+  "English city": [
+    "English City Crossword Clue – 3, 4 & 6 Letters",
+    "Try ELY for 3 letters, BATH or YORK for 4, and compare six-letter cities such as EXETER and OXFORD using the letters in your grid.",
+  ],
+  "English county": [
+    "English County Crossword Clue – 4, 5 & 7 Letters",
+    "KENT fits 4 letters. With 5 letters, check DEVON against ESSEX. Find English counties by length and match a county to a town in your clue.",
+  ],
+  "Scottish city": [
+    "Scottish City Crossword Clue – 5 to 9 Letters",
+    "PERTH and DUNDEE both stand on the Tay. Test your crossing letters and compare Scottish cities by length, river or nickname.",
+  ],
+  "British river": [
+    "British River Crossword Clue – 3 to 7 Letters",
+    "Find a British river by town and length. Try AIRE for Leeds or OUSE for York, then check the crossing letters against other UK rivers.",
+  ],
+  River: [
+    "River Crossword Clue – 5 Letters & More",
+    "Decide between RHINE and RHONE with one crossing. Compare 5-letter rivers such as CLYDE, SEINE and TRENT, or choose another length.",
+  ],
+  Fruit: [
+    "Fruit Crossword Clue – 7 Letters & More",
+    "Compare 7-letter fruits including APRICOT, CURRANT and KUMQUAT. Enter the letters you know or choose a different length for your fruit clue.",
+  ],
+  "Bird of prey": [
+    "Bird of Prey Crossword Clue – 6 Letters & More",
+    "FALCON fits 6 letters. Check the crossings for a bird of prey, from a three-letter OWL to an eleven-letter SPARROWHAWK.",
+  ],
+  "Singing voice": [
+    "Singing Voice Crossword Clue – 7 Letters & More",
+    "For a high singing voice with 7 letters, try SOPRANO. Use the length and the musical part to find other answers, from ALTO to CONTRALTO.",
+  ],
+};
+
+export function clueGuideMeta(page: (typeof cluePages)[number]) {
+  return (
+    guideSnippets[page.title] ?? [
+      page.title + " Crossword Clue – Answers by Length",
+      `Find answers for “${page.title}” and test crossing letters. ${page.tip.split(". ")[0].replace(/\.$/, "")}.`,
+    ]
+  );
+}
 
 // A guide can belong to more than one topic, such as flowers and colours.
 const topics = [
@@ -375,9 +454,10 @@ const topics = [
     "London landmark",
     "British river",
   ],
-  ["Capital of France", "London landmark", "English city", "Compass point"],
+  ["Welsh city", "English city", "Scottish city", "British river"],
+  ["European capital", "Capital of France", "London landmark", "Compass point"],
   ["Compass point", "Central point"],
-  ["Fruit", "Stone fruit", "Frozen dessert", "Root vegetable"],
+  ["Fruit", "Stone fruit", "Citrus fruit", "Frozen dessert", "Root vegetable"],
   [
     "Cooking herb",
     "Spice",
@@ -388,7 +468,7 @@ const topics = [
   ["Colour", "Primary colour", "Shade or hue", "Shade", "Flower"],
   ["Garden tool", "Flower", "Tree", "Insect", "Garden bird"],
   ["Piece of furniture", "Kitchen utensil", "Garden tool"],
-  ["Garden bird", "Bird of prey", "Insect"],
+  ["Garden bird", "Bird of prey", "Water bird", "Seabird"],
   ["Very happy", "Happy", "Cheerful", "Peaceful", "Angry"],
   ["Quick", "Fast"],
   [

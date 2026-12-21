@@ -114,17 +114,22 @@ export function Solver({
   initial,
   rememberDraft = false,
   patternFirst = false,
+  examplePattern,
 }: {
   initial: SearchQuery;
   rememberDraft?: boolean;
   patternFirst?: boolean;
+  examplePattern?: string;
 }) {
   const { mode } = initial;
-  const examples = patternFirst
-    ? patternExamples
-    : initial.mode === "anagram" && initial.includeOriginal
-      ? rackExamples
-      : samples[mode];
+  const examples: SearchQuery[] =
+    examplePattern && mode === "finder"
+      ? [{ ...initial, pattern: examplePattern }]
+      : patternFirst
+        ? patternExamples
+        : initial.mode === "anagram" && initial.includeOriginal
+          ? rackExamples
+          : samples[mode];
   const language = useTranslation();
   const { code, t } = language;
   const f = fieldCopy(code);
@@ -535,6 +540,8 @@ export function Solver({
                       {describe(q, true)}
                     </small>
                   </>
+                ) : q.mode === "finder" && examplePattern ? (
+                  examplePattern
                 ) : (
                   describe(q, true)
                 )}

@@ -22,9 +22,23 @@ const initialLists = wordLists.filter(
 );
 
 function relatedLists(list: List) {
+  const { length, startsWith, endsWith } = list.query;
+  const matching = wordLists
+    .filter(
+      ({ slug, query }) =>
+        slug !== list.slug &&
+        ((length && length === query.length) ||
+          (startsWith && startsWith === query.startsWith) ||
+          (endsWith && endsWith === query.endsWith)),
+    )
+    .map(({ slug, title }) => ["/" + slug, title]);
   const index = initialLists.indexOf(list);
-  if (index < 0) return lists.filter(([url]) => url !== "/" + list.slug);
+  if (index < 0)
+    return matching.length
+      ? matching
+      : lists.filter(([url]) => url !== "/" + list.slug);
   return [
+    ...matching,
     ...initialLists
       .filter((_, i) => Math.abs(i - index) === 1)
       .map(({ slug, title }) => ["/" + slug, title]),
@@ -73,6 +87,7 @@ export function ListPage({ list }: { list: List }) {
     .split("")
     .map((l, i) => (i % 2 ? "?" : l))
     .join("");
+  const examplePattern = list.example?.pattern ?? pattern;
   const groups: Record<string, number> = {};
   for (const word of words) {
     const key = length ? word[startsWith ? 1 : 0] : word.length + " letters";
@@ -158,7 +173,7 @@ export function ListPage({ list }: { list: List }) {
         </section>
         <div className="min-w-0">
           <h2>Filter these words</h2>
-          <Solver initial={query} key={slug} />
+          <Solver initial={query} key={slug} examplePattern={examplePattern} />
         </div>
       </div>
       <Schema
@@ -175,12 +190,16 @@ export function ListPage({ list }: { list: List }) {
       <div className="reading">
         <h2>Try a crossword pattern</h2>
         <p>
-          Enter <strong>{pattern}</strong> in the pattern field to find answers
-          such as <strong>{example}</strong>.{" "}
-          {getClues(example)[0] && (
-            <>A clue for this word is “{getClues(example)[0]}”. </>
-          )}
-          For additional clue matching, try the{" "}
+          Enter <strong>{examplePattern}</strong> in the pattern field.{" "}
+          {list.example?.tip ?? (
+            <>
+              One possible answer is <strong>{example}</strong>.
+              {getClues(example)[0] && (
+                <> A clue for this word is “{getClues(example)[0]}”.</>
+              )}
+            </>
+          )}{" "}
+          To search by clue as well, use the{" "}
           <Link href="/crossword-solver/missing-letters">
             missing letter finder
           </Link>

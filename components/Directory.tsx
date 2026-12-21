@@ -5,6 +5,7 @@ import { ClueIndex } from "./ClueIndex";
 import "./directory.css";
 import {
   activities,
+  clueGuideMeta,
   cluePages,
   collections,
   extraTools,
@@ -33,15 +34,7 @@ const further = [
 
 export function specialMeta(key: string) {
   const page = cluePages.find((c) => key === c.slug);
-  if (page)
-    return [
-      page.title + " Crossword Clue – Answers by Length",
-      "Find answers for “" +
-        page.title +
-        "” and test crossing letters. " +
-        page.tip.split(". ")[0].replace(/\.$/, "") +
-        ".",
-    ];
+  if (page) return clueGuideMeta(page);
   if (Object.hasOwn(directory, key))
     return directory[key as keyof typeof directory];
 }
