@@ -140,6 +140,195 @@ test("the initial choice can be saved from the consent notice", async ({
   await expect(banner).toBeHidden();
 });
 
+async function actions(page: Page) {
+  return page.evaluate(() =>
+    (window.dataLayer ?? [])
+      .filter((args) => args[0] === "event" && args[1] !== "page_view")
+      .map((args) => [args[1], args[2]]),
+  );
+}
+
+async function accept(page: Page, path: string) {
+  const requests = await interceptGoogle(page);
+  await page.goto(path);
+  await page.getByRole("button", { name: "Accept", exact: true }).click();
+  await expect.poll(() => requests).toHaveLength(1);
+}
+
+test.describe("GA4 action tracking", () => {
+  test.skip(!id, "Requires a build with a GA4 test ID");
+
+  test("old page-only consent does not authorise new events or replay past activity", async ({
+    page,
+  }) => {
+    const requests = await interceptGoogle(page);
+    await page.addInitScript(() =>
+      localStorage.setItem("cluefold.ga.v1", "yes"),
+    );
+    await page.goto("/");
+    const banner = page.getByRole("region", { name: "Analytics cookies" });
+    await expect(banner).toBeVisible();
+    await page.getByRole("button", { name: /Shade or hue/ }).click();
+    await page
+      .getByRole("button", { name: "Save COLOUR", exact: true })
+      .click();
+    expect(requests).toEqual([]);
+    expect(await actions(page)).toEqual([]);
+    await banner.getByRole("button", { name: "Decline" }).click();
+    await page
+      .getByRole("button", { name: "Remove COLOUR", exact: true })
+      .click();
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(banner).toBeHidden();
+    expect(requests).toEqual([]);
+    expect(await actions(page)).toEqual([]);
+  });
+
+  test("a zero-result search, example and word actions send only fixed categories", async ({
+    page,
+  }) => {
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: async () => {} },
+      }),
+    );
+    await accept(page, "/?clue=secret#private");
+    const submit = page.getByRole("button", { name: "Find Answers" });
+    await submit.click();
+    await page.getByLabel("Crossword clue").fill("zzxqzyyy");
+    expect(await actions(page)).toEqual([]);
+    await submit.click();
+    await expect(page.getByText("No matches found")).toBeVisible();
+    await page.getByRole("button", { name: /Shade or hue/ }).click();
+    await page
+      .getByRole("button", { name: "Save COLOUR", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Remove COLOUR", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Copy COLOUR", exact: true })
+      .click();
+    const form = {
+      solver_tool: "crossword",
+      search_source: "form",
+      send_to: id,
+    };
+    const example = { ...form, search_source: "example" };
+    await expect
+      .poll(() => actions(page))
+      .toEqual([
+        ["search_submitted", form],
+        ["search_completed", { ...form, result_range: "none" }],
+        ["search_submitted", example],
+        [
+          "search_completed",
+          { ...example, result_range: expect.stringMatching(/^(1-10|11\+)$/) },
+        ],
+        ["word_saved", { send_to: id }],
+        ["word_removed", { send_to: id }],
+        ["word_copied", { send_to: id }],
+      ]);
+    expect(
+      await page.evaluate(() => JSON.stringify(window.dataLayer)),
+    ).not.toMatch(/secret|private|zzxqzyyy|shade or hue|colour|c\?l\?u\?/i);
+    const menu = page.getByRole("button", { name: "Open menu" });
+    if (await menu.isVisible()) await menu.click();
+    const before = await actions(page);
+    await page.getByRole("link", { name: "Saved Words", exact: true }).click();
+    await expect(page).toHaveURL(/\/saved-words$/);
+    await page.locator('.language-links a[lang="es"]').click();
+    await expect(page).toHaveURL(/\/es\/saved-words$/);
+    expect(await actions(page)).toEqual(before);
+  });
+
+  test("navigation, results and settings count once without counting restored searches", async ({
+    page,
+  }) => {
+    await accept(page, "/");
+    const menu = page.getByRole("button", { name: "Open menu" });
+    if (await menu.isVisible()) await menu.click();
+    await page.getByRole("button", { name: "Switch to dark mode" }).click();
+    await page.getByRole("button", { name: "Word tools" }).click();
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Anagram Solver" })
+      .click();
+    await page.getByLabel("Scrambled letters").fill("LISTEN");
+    await page.getByRole("button", { name: "Find Anagrams" }).click();
+    await page.getByLabel("Filter by match type").selectOption("shorter");
+    await page.getByRole("button", { name: "Next results" }).click();
+    await page.getByLabel("Sort results").selectOption("az");
+    await page.locator(".language-button").click();
+    await page
+      .getByRole("dialog")
+      .getByRole("link", { name: "繁體中文" })
+      .click();
+    await expect(page).toHaveURL(/\/zh-hant\/anagram-solver$/);
+    await expect(page.locator(".match-word").first()).toHaveText("SILENT");
+    const search = {
+      solver_tool: "anagram",
+      search_source: "form",
+      send_to: id,
+    };
+    expect(await actions(page)).toEqual([
+      ["theme_changed", { colour_theme: "dark", send_to: id }],
+      ["menu_selected", { menu_destination: "anagram-solver", send_to: id }],
+      ["search_submitted", search],
+      ["search_completed", { ...search, result_range: "11+" }],
+      ["results_filtered", { send_to: id }],
+      ["results_paged", { send_to: id }],
+      ["results_sorted", { send_to: id }],
+      ["language_changed", { interface_language: "zh-hant", send_to: id }],
+    ]);
+  });
+
+  test("a dictionary error is distinct from zero results", async ({ page }) => {
+    await page.route("**/dictionary/6.json", (route) => route.abort());
+    await accept(page, "/");
+    await page.getByRole("button", { name: /Shade or hue/ }).click();
+    await expect(page.getByText(/dictionary could not load/)).toBeVisible();
+    const fields = {
+      solver_tool: "crossword",
+      search_source: "example",
+      send_to: id,
+    };
+    expect(await actions(page)).toEqual([
+      ["search_submitted", fields],
+      ["search_failed", fields],
+    ]);
+  });
+
+  test("moving from the cryptic helper into anagrams counts both tools once", async ({
+    page,
+  }) => {
+    await accept(page, "/cryptic-crossword-helper");
+    await page.getByRole("button", { name: /Quiet, listen out/ }).click();
+    await page.getByRole("link", { name: /Try LISTEN in/ }).click();
+    await expect(page).toHaveURL(/\/anagram-solver$/);
+    await expect(page.locator(".results .match-word").first()).toHaveText(
+      "SILENT",
+    );
+    const cryptic = {
+      solver_tool: "cryptic",
+      search_source: "example",
+      send_to: id,
+    };
+    const anagram = {
+      solver_tool: "anagram",
+      search_source: "handoff",
+      send_to: id,
+    };
+    expect(await actions(page)).toEqual([
+      ["search_submitted", cryptic],
+      ["search_completed", { ...cryptic, result_range: expect.any(String) }],
+      ["search_submitted", anagram],
+      ["search_completed", { ...anagram, result_range: "11+" }],
+    ]);
+  });
+});
+
 // Explicit post-deployment check only. This sends one real homepage visit.
 if (process.env.VERIFY_LIVE_GA === "1") {
   test("live GA4 collection accepts a consented homepage view", async ({

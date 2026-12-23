@@ -13,6 +13,7 @@ import type { SearchQuery, WordResult } from "@/lib/engine";
 import { pagesPreview } from "@/lib/prefetch";
 import { useHistory, useSpelling } from "@/lib/preferences";
 import { rememberSearches, recordSearch } from "@/lib/analytics";
+import { gaSearch, type SearchSource } from "@/lib/google-analytics";
 import { CrosswordFields } from "./CrosswordFields";
 import { AnagramFields, LengthFilter } from "./AnagramFields";
 import { crosswordLayout } from "@/lib/solve-help";
@@ -161,7 +162,8 @@ export function Solver({
         setQuery(transfer.query);
         setHideDraft(!!describe(transfer.query).trim());
         setHints(transfer.hints);
-        if (transfer.submitted) run(transfer.query, transfer.restoring);
+        if (transfer.submitted)
+          run(transfer.query, transfer.restoring ? "restore" : "handoff");
         return;
       }
       if (mode !== "anagram") return;
@@ -169,7 +171,7 @@ export function Solver({
       if (!next) return;
       setQuery(next);
       setHideDraft(true);
-      if (next.letters) run(next);
+      if (next.letters) run(next, "handoff");
     });
     return () => {
       cancelled = true;
@@ -259,7 +261,7 @@ export function Solver({
     setCompleted(null);
     setQuery(q);
   }
-  function run(input: SearchQuery, restoring = false) {
+  function run(input: SearchQuery, source: SearchSource | "restore" = "form") {
     const q = { ...input };
     if (q.mode === "crossword") {
       const layout = crosswordLayout(q);
@@ -311,6 +313,12 @@ export function Solver({
         );
     }
     const id = ++counter.current;
+    // A language switch restores an existing search. Only report an outcome
+    // when the visitor had already opted in at submission time.
+    const trackedSource =
+      source !== "restore" && gaSearch("submitted", mode, source)
+        ? source
+        : null;
     const start = performance.now();
     setError("");
     setCompleted(null);
@@ -319,6 +327,8 @@ export function Solver({
       worker.current?.terminate();
       worker.current = null;
       if (id !== counter.current) return;
+      counter.current++;
+      if (trackedSource) gaSearch("failed", mode, trackedSource);
       setBusy(false);
       setError(
         t?.error ??
@@ -328,8 +338,9 @@ export function Solver({
     try {
       const w = (worker.current ??= startSearchWorker());
       w.onmessage = ({ data }) => {
-        if (data.id !== counter.current) return;
+        if (data.id !== id || id !== counter.current) return;
         if (data.error) return failed();
+        counter.current++;
         setBusy(false);
         setCompleted({
           results: data.results,
@@ -337,7 +348,9 @@ export function Solver({
           id,
           alternatives: data.alternatives,
         });
-        if (restoring) return;
+        if (source === "restore") return;
+        if (trackedSource)
+          gaSearch("completed", mode, trackedSource, data.results.length);
         if (rememberDraft) saveDraft();
         if (rememberSearches()) record(q);
         recordSearch({
@@ -365,10 +378,13 @@ export function Solver({
       behavior: scrollBehaviour(),
     });
   }
-  function replay(q: SearchQuery) {
+  function replay(
+    q: SearchQuery,
+    source: "history" | "example" | "suggestion",
+  ) {
     setFormKey((k) => k + 1);
     update(q);
-    run(q);
+    run(q, source);
   }
   return (
     <div className="min-w-0">
@@ -530,6 +546,7 @@ export function Solver({
                       query.includeOriginal
                       ? { ...q, includeOriginal: true }
                       : q,
+                    "example",
                   )
                 }
               >
@@ -559,7 +576,7 @@ export function Solver({
             {...completed}
             summary={describe(completed.query)}
             edit={edit}
-            replay={replay}
+            replay={(q) => replay(q, "suggestion")}
             hints={hints}
           />
         )}
@@ -571,7 +588,7 @@ export function Solver({
           </summary>
           <div className="flex gap-2 flex-wrap">
             {searches.map((q, i) => (
-              <button key={i} dir="auto" onClick={() => replay(q)}>
+              <button key={i} dir="auto" onClick={() => replay(q, "history")}>
                 {describe(q)}
               </button>
             ))}

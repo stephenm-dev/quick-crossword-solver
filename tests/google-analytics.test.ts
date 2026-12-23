@@ -3,7 +3,7 @@ import test from "node:test";
 import { securityHeaders } from "../lib/security";
 
 const id = "G-A123456789";
-const key = "cluefold.ga.v1";
+const key = "cluefold.ga.v2";
 process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID = id;
 
 test("only a recognised search origin survives referrer filtering", async () => {
@@ -19,8 +19,15 @@ test("only a recognised search origin survives referrer filtering", async () => 
 });
 
 test("Google Analytics requires its own permission, sends clean page views and stops on withdrawal", async (t) => {
-  const { gaChoice, gaEnabled, gaPageView, saveGAChoice, subscribeGA } =
-    await import("../lib/google-analytics");
+  const {
+    gaAction,
+    gaSearch,
+    gaChoice,
+    gaEnabled,
+    gaPageView,
+    saveGAChoice,
+    subscribeGA,
+  } = await import("../lib/google-analytics");
   const values = new Map([["cluefold.analytics.v2", "yes"]]);
   const cookies: string[] = [];
   const origin = "https://quickcrosswordsolver.com";
@@ -62,9 +69,16 @@ test("Google Analytics requires its own permission, sends clean page views and s
 
   assert.ok(gaEnabled);
   assert.equal(gaChoice(), null);
+  values.set("cluefold.ga.v1", "no");
+  assert.equal(gaChoice(), false);
+  values.set("cluefold.ga.v1", "yes");
+  assert.equal(gaChoice(), null);
   gaPageView("/");
+  assert.equal(gaSearch("submitted", "crossword", "form"), false);
   assert.equal(saveGAChoice(false), true);
+  assert.equal(values.get("cluefold.ga.v1"), "no");
   gaPageView("/");
+  assert.equal(gaAction("word_saved"), false);
   assert.equal(gaChoice(), false);
   assert.equal(window.dataLayer, undefined);
   assert.equal(reload.mock.callCount(), 0);
@@ -72,6 +86,7 @@ test("Google Analytics requires its own permission, sends clean page views and s
   assert.equal(gaChoice(), true);
   assert.equal(changed.mock.callCount(), 2);
   assert.equal(values.get(key), "yes");
+  assert.equal(gaAction("word_saved"), false);
   const previousFlag = process.env.NEXT_PUBLIC_PAGES_PRODUCTION;
   try {
     process.env.NEXT_PUBLIC_PAGES_PRODUCTION = "1";
@@ -119,16 +134,68 @@ test("Google Analytics requires its own permission, sends clean page views and s
     ],
   );
   assert.doesNotMatch(JSON.stringify(commands()), /secret|private|clue=/);
+  const submitted = {
+    solver_tool: "anagram",
+    search_source: "form",
+    send_to: id,
+  };
+  assert.ok(gaSearch("submitted", "anagram", "form"));
+  for (const count of [0, 1, 10, 11])
+    assert.ok(gaSearch("completed", "anagram", "form", count));
+  assert.ok(gaSearch("failed", "anagram", "form"));
+  const extra = { game: "daily" as const, answer: "secret" };
+  assert.ok(gaAction("puzzle_completed", extra));
+  assert.ok(gaAction("word_saved"));
+  assert.deepEqual(views().slice(2), [
+    ["event", "search_submitted", submitted],
+    ...["none", "1-10", "1-10", "11+"].map((result_range) => [
+      "event",
+      "search_completed",
+      { ...submitted, result_range },
+    ]),
+    ["event", "search_failed", submitted],
+    ["event", "puzzle_completed", { game: "daily", send_to: id }],
+    ["event", "word_saved", { send_to: id }],
+  ]);
+  const total = views().length;
+  for (const count of [undefined, -1, NaN, Infinity, 1.5])
+    assert.equal(gaSearch("completed", "anagram", "form", count), false);
+  assert.equal(gaSearch("submitted", "secret" as never, "form"), false);
+  assert.equal(gaSearch("submitted", "anagram", "secret" as never), false);
+  assert.equal(gaAction("private" as never), false);
+  assert.equal(
+    gaAction("theme_changed", { colour_theme: "secret" as never }),
+    false,
+  );
+  assert.equal(
+    gaAction("language_changed", { interface_language: "secret" as never }),
+    false,
+  );
+  assert.equal(
+    gaAction("menu_selected", { menu_destination: "saved-words" as never }),
+    false,
+  );
+  assert.equal(
+    gaAction("puzzle_completed", { game: "secret" as never }),
+    false,
+  );
+  tab.location.pathname = "/saved-words";
+  assert.equal(gaAction("word_removed"), false);
   gaPageView(null);
+  assert.equal(gaAction("word_copied"), false);
+  assert.equal(views().length, total);
+  assert.doesNotMatch(JSON.stringify(commands()), /secret|private|clue=/);
   assert.equal(window[`ga-disable-${id}`], true);
+  tab.location.pathname = "/anagram-solver";
   gaPageView("/anagram-solver");
   assert.equal(window[`ga-disable-${id}`], false);
-  assert.equal(views().length, 3);
+  assert.equal(views().length, total + 1);
   Object.freeze(window.dataLayer);
+  assert.equal(gaAction("word_saved"), false);
   tab.location.pathname = "/word-finder";
   assert.doesNotThrow(() => gaPageView("/word-finder"));
   assert.equal(window[`ga-disable-${id}`], true);
-  assert.equal(views().length, 3);
+  assert.equal(views().length, total + 1);
   cookies.length = 0;
   values.delete(key);
   tab.dispatchEvent(Object.assign(new Event("storage"), { key: null }));
@@ -138,7 +205,8 @@ test("Google Analytics requires its own permission, sends clean page views and s
   assert.ok(cookies.includes("_ga_A123456789=; Max-Age=0; Path=/"));
   assert.equal(reload.mock.callCount(), 1);
   gaPageView("/anagram-solver");
-  assert.equal(views().length, 3);
+  assert.equal(gaAction("word_copied"), false);
+  assert.equal(views().length, total + 1);
   unsubscribe();
   tab.dispatchEvent(Object.assign(new Event("storage"), { key }));
   assert.equal(changed.mock.callCount(), 3);

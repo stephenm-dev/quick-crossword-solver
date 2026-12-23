@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useSpelling } from "@/lib/preferences";
+import { gaAction, gaSearch } from "@/lib/google-analytics";
 import { parseEnumeration } from "@/lib/enumeration";
 import { stageAnagram } from "@/lib/handoff";
 import { analyseClue, findAbbreviations } from "@/lib/extraClues";
@@ -30,6 +31,7 @@ import { WordRow } from "./Results";
 import "./extra.css";
 
 type Completed = { query: ExtraQuery; outcome: ExtraOutcome };
+type LookupSource = "form" | "example";
 function useLookup() {
   const [locale] = useSpelling();
   const [error, setError] = useState("");
@@ -50,13 +52,16 @@ function useLookup() {
     },
     [],
   );
-  function submit(query: ExtraQuery) {
+  function submit(query: ExtraQuery, source: LookupSource = "form") {
     invalidate();
     const id = counter.current;
+    const tracked = gaSearch("submitted", query.mode, source);
     setBusy(true);
     const failed = () => {
       worker.current?.terminate();
       worker.current = null;
+      if (id !== counter.current) return;
+      if (tracked) gaSearch("failed", query.mode, source);
       invalidate(
         "Dictionary unavailable. Check your connection and try again.",
       );
@@ -67,8 +72,16 @@ function useLookup() {
         { type: "module" },
       ));
       client.onmessage = ({ data }: MessageEvent<ExtraResponse>) => {
-        if (counter.current !== data.id) return;
+        if (data.id !== id || id !== counter.current) return;
         if (!data.outcome) return failed();
+        counter.current++;
+        if (tracked)
+          gaSearch(
+            "completed",
+            query.mode,
+            source,
+            data.outcome.results.length,
+          );
         setDone({ query, outcome: data.outcome });
         setBusy(false);
       };
@@ -218,6 +231,7 @@ function Matches({
   if (sort === "long") filtered.sort((a, b) => b.word.length - a.word.length);
   const step = 10;
   function jump(next: number) {
+    gaAction("results_paged");
     setPage(next);
     heading.current?.focus({ preventScroll: true });
     heading.current?.scrollIntoView({ block: "start" });
@@ -252,6 +266,7 @@ function Matches({
                 value={length}
                 onChange={(e) => {
                   pickLength(e.target.value);
+                  gaAction("results_filtered");
                   setPage(0);
                 }}
               >
@@ -268,6 +283,7 @@ function Matches({
               value={sort}
               onChange={(e) => {
                 pickSort(e.target.value);
+                gaAction("results_sorted");
                 setPage(0);
               }}
             >
@@ -403,7 +419,7 @@ function Cryptic() {
   const [value, setValue] = useState("");
   const [pattern, setPattern] = useState("");
   const search = useLookup();
-  function run(clue: string, letters: string) {
+  function run(clue: string, letters: string, source?: LookupSource) {
     const parsed = parseEnumeration(clue);
     if (parsed.error) return search.invalidate(parsed.error);
     if (!parsed.clue.match(/[A-Za-z]/))
@@ -416,7 +432,10 @@ function Cryptic() {
       return search.invalidate(
         "Check that the pattern and clue length agree. Use ? for each missing letter.",
       );
-    search.submit({ mode: "cryptic", clue: clue.trim(), pattern: letters });
+    search.submit(
+      { mode: "cryptic", clue: clue.trim(), pattern: letters },
+      source,
+    );
   }
   return (
     <SearchPanel
@@ -435,7 +454,7 @@ function Cryptic() {
       choose={(sample) => {
         setValue(sample);
         setPattern("");
-        run(sample, "");
+        run(sample, "", "example");
       }}
     >
       <div className="extra-fields">
@@ -538,11 +557,11 @@ function Abbreviations() {
 function Lookup({ rhymes }: { rhymes: boolean }) {
   const [word, setWord] = useState("");
   const search = useLookup();
-  function run(input: string) {
+  function run(input: string, source?: LookupSource) {
     const word = input.trim().toUpperCase();
     if (!/^[A-Z]{2,20}$/.test(word))
       return search.invalidate("Enter a single word of 2 to 20 letters.");
-    search.submit({ mode: rhymes ? "rhymes" : "synonyms", word });
+    search.submit({ mode: rhymes ? "rhymes" : "synonyms", word }, source);
   }
   return (
     <SearchPanel
@@ -557,7 +576,7 @@ function Lookup({ rhymes }: { rhymes: boolean }) {
       }
       choose={(sample) => {
         setWord(sample);
-        run(sample);
+        run(sample, "example");
       }}
     >
       <label className="field">
@@ -604,7 +623,7 @@ function Codeword() {
     setMessage("");
     search.invalidate();
   }
-  function run(numbers: string, letters: string) {
+  function run(numbers: string, letters: string, source?: LookupSource) {
     const codes = parseNumbers(numbers);
     const { error, key } = readKey(letters);
     if (!codes.length)
@@ -612,7 +631,7 @@ function Codeword() {
         "Enter 2 to 20 numbers between 1 and 26, separated by spaces.",
       );
     if (error) return search.invalidate(error);
-    search.submit({ mode: "code", codes, key });
+    search.submit({ mode: "code", codes, key }, source);
   }
   function apply(word: string) {
     const updated = keyForWord(codes, word, key);
@@ -644,7 +663,7 @@ function Codeword() {
       choose={(sample) => {
         setText(sample);
         changeKey(samples[sample]);
-        run(sample, samples[sample]);
+        run(sample, samples[sample], "example");
       }}
       useCode={apply}
     >
@@ -705,7 +724,12 @@ function Wheel() {
   const [repeat, setRepeat] = useState(false);
   const search = useLookup();
   const ring = letters.padEnd(Math.max(letters.length, 5), "?").slice(1);
-  function run(letters: string, minimum: number, repeat: boolean) {
+  function run(
+    letters: string,
+    minimum: number,
+    repeat: boolean,
+    source?: LookupSource,
+  ) {
     if (!/^[A-Z]{4,9}$/.test(letters))
       return search.invalidate(
         "Enter 4 to 9 letters, with the centre letter first.",
@@ -714,7 +738,7 @@ function Wheel() {
       return search.invalidate(
         "Reduce the minimum length or allow repeated tiles.",
       );
-    search.submit({ mode: "wheel", letters, minimum, repeat });
+    search.submit({ mode: "wheel", letters, minimum, repeat }, source);
   }
   const change = (next: string) => {
     setLetters(next);
@@ -735,7 +759,7 @@ function Wheel() {
         change(sample);
         setMinimum(4);
         setRepeat(false);
-        run(sample, 4, false);
+        run(sample, 4, false, "example");
       }}
     >
       <div className="extra-wheel-layout">

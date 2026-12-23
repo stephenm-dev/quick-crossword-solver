@@ -123,7 +123,7 @@ const chunks = html.matchAll(
 let ga;
 for (const [, path] of chunks) {
   const { text } = await get(path);
-  if (!text.includes("cluefold.ga.v1")) continue;
+  if (!text.includes("cluefold.ga.v2")) continue;
   ga = text.match(/\bG-[A-Z0-9]{10}\b/)?.[0];
   if (ga) break;
 }

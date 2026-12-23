@@ -16,11 +16,33 @@ Adapt `components/Information.tsx` to the actual operator, hosting and mail prov
 2. Set `NEXT_PUBLIC_GA_MEASUREMENT_ID` to the stream’s measurement ID in production and redeploy. Leave it empty to disable the tag and consent prompt. Keep Google signals and ad personalisation off.
 3. In a fresh browser profile, check the Network and Cookies panels before making a choice and after **Decline**. Expect no Google Analytics requests or cookies. Then opt in through **Privacy settings**, visit two tools and check [Realtime](https://support.google.com/analytics/answer/9271392?hl=en) for page views. Withdraw consent and confirm collection stops in open tabs.
 
-After **Accept**, the [tag](lib/google-analytics.ts) reports views of public sitemap pages. Google receives the page path, device and browser data, and network information. A path may identify a published word or clue guide. Search attribution can identify Google, Bing or DuckDuckGo from a recognised origin. The app excludes raw referrer URLs, search terms, URL queries, fragments, solver input, results, saved words and archive pages.
+After **Accept**, the [tag](lib/google-analytics.ts) reports public page views and selected actions. Google receives the page path, device and browser data, and network information. A path may identify a published word or clue guide. Search attribution can identify Google, Bing or DuckDuckGo from a recognised origin. The app excludes raw referrer URLs, URL queries, fragments, search terms, letters, returned words, copied text and puzzle answers. Saved Words and archive pages are excluded from both page and action reports.
 
-The browser stores the decision under `cluefold.ga.v1`. The site sets a 90-day lifetime for the first-party `_ga` and `_ga_*` cookies. Withdrawal disables the tag, clears these cookies where possible and reloads tabs running the tag. Analytics, local search history, first-party performance reports and ad consent have separate controls.
+The browser stores the decision under `cluefold.ga.v2`. A refusal under the earlier page-only notice (`cluefold.ga.v1`) still applies. A previous acceptance prompts a fresh choice before any collection. The site sets a 90-day lifetime for the first-party `_ga` and `_ga_*` cookies. Withdrawal disables the tag, clears these cookies where possible and reloads tabs running the tag. Analytics, local search history, first-party performance reports and ad consent have separate controls.
 
-Run `npm run test:e2e -- tests/e2e/analytics.spec.ts` with the same public IDs used for the build. These tests intercept Google requests. For a release check that sends one real homepage visit, explicitly set `VERIFY_LIVE_GA=1`, `PLAYWRIGHT_BASE_URL` to the live HTTPS origin and `NEXT_PUBLIC_GA_MEASUREMENT_ID` to the live ID, then run `npm run test:e2e -- --project=desktop -g "live GA4 collection"`.
+### Reading action reports
+
+Use **Reports → Events** to compare actions and **Explore → Path exploration** to see how visits progress. The first page in a report is the first recorded after consent. People who decline or block the tag are missing from the counts. Events use the existing free GA4 web tag. No paid services, server collector or extra script are needed.
+
+| Event | What it means | Event parameters |
+| --- | --- | --- |
+| `search_submitted` | A valid request reached a solver | `solver_tool`, `search_source` |
+| `search_completed` | A response arrived, including searches with zero matches | `solver_tool`, `search_source`, `result_range` |
+| `search_failed` | The worker or dictionary failed to return results | `solver_tool`, `search_source` |
+| `results_filtered`, `results_sorted`, `results_paged` | Someone used a result list control | None |
+| `word_saved`, `word_removed`, `word_copied` | A bookmark changed or copying succeeded | None |
+| `puzzle_hint`, `puzzle_checked`, `puzzle_letter_revealed`, `puzzle_revealed` | Someone requested help, checked an entry or confirmed a reveal | `game` |
+| `puzzle_completed`, `puzzle_shared` | A correct solve, or a successful share or result copy | `game` |
+| `menu_selected` | A public tool, game or guide link was selected in the header | `menu_destination` |
+| `language_changed`, `theme_changed` | Someone chose a new language or theme | `interface_language` or `colour_theme` |
+
+To use the seven parameters as report breakdowns, check **Admin → Custom definitions** for existing entries. Register any missing parameters once as [event-scoped custom dimensions](https://support.google.com/analytics/answer/14239696?hl=en), spelling each parameter exactly as above. Events come from the site directly. Do not create duplicate events in Admin.
+
+For the share of searches with no matches, divide completions with `result_range` set to `none` by all completions for that tool. The other ranges are `1-10` and `11+`. Counts are taken before filtering. Separate manual searches (`form`) from `example`, `history`, `suggestion` and `handoff` requests. Changing language can restore the current search without counting it again. Cancelled or superseded requests can leave a submission without an outcome. Revealing the entire daily answer never counts as solving it. A weekly completion requires all three rounds.
+
+### Testing Analytics
+
+Run `npm run test:e2e -- tests/e2e/analytics.spec.ts tests/e2e/ga-puzzles.spec.ts` with the same public IDs used for the build. These tests intercept Google requests. To test a local Pages production export, set `PAGES_PREVIEW=1` for this test command. Use test IDs for local builds and leave `VERIFY_LIVE_GA` unset. For a release check that sends one real homepage visit, explicitly set `VERIFY_LIVE_GA=1`, `PLAYWRIGHT_BASE_URL` to the live HTTPS origin and `NEXT_PUBLIC_GA_MEASUREMENT_ID` to the live ID, then run `npm run test:e2e -- --project=desktop -g "live GA4 collection"`.
 
 ## Prepare for AdSense review
 

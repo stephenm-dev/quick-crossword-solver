@@ -14,6 +14,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { londonDay, nextMidnight, type dailyStats } from "@/lib/daily";
+import { gaAction } from "@/lib/google-analytics";
 import { usePreference } from "@/lib/preferences";
 import "./daily.css";
 import { useTranslation } from "./i18n/Translation";
@@ -140,9 +141,16 @@ export function Achievements({
   );
 }
 
-export function ShareScore({ score, path }: { score: string; path: string }) {
+export function ShareScore({
+  score,
+  game,
+}: {
+  score: string;
+  game: "mini" | "weekly";
+}) {
   const [status, setStatus] = useState("");
   async function share() {
+    const path = game === "mini" ? "/mini-crossword" : "/weekly-challenge";
     const text = score + "\n" + window.location.origin + path;
     try {
       if (navigator.share) await navigator.share({ text });
@@ -150,6 +158,7 @@ export function ShareScore({ score, path }: { score: string; path: string }) {
         await navigator.clipboard.writeText(text);
         setStatus("Result copied.");
       }
+      gaAction("puzzle_shared", { game });
     } catch (error) {
       if (!(error instanceof Error && error.name === "AbortError"))
         setStatus(text);

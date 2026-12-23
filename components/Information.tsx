@@ -20,14 +20,21 @@ function OptionalServices() {
       {gaEnabled && (
         <>
           <p>
-            Google Analytics 4 loads only if you agree. It helps us see which
-            pages people visit and how long they use them. Google receives the
-            public page path, browser and device details, and your IP address to
-            estimate your location. A page path can include the name of a word
-            or clue guide you visit. If you arrive from Google, Bing or
-            DuckDuckGo, we may record which search engine sent you. We exclude
-            search terms and anything you type into the solvers. We use these
-            reports only to improve the site.
+            Google Analytics 4 loads only if you agree. We use its reports to
+            improve the site. Google receives the public page path, browser and
+            device details, and your IP address to estimate your location. The
+            path can name a published word or clue guide you visit. We leave out
+            URL queries and skip the Saved Words and puzzle archive pages. If
+            you arrive from Google, Bing or DuckDuckGo, we may record which
+            search engine sent you.
+          </p>
+          <p>
+            These reports show how people move between pages, use menus and
+            change language or theme. We count searches by tool and group them
+            by the approximate number of results, including zero. We also count
+            actions such as copying or saving a word, using a hint or finishing
+            a puzzle. We never send Google Analytics your search text, clues,
+            letters, answers or the words you copy or save.
           </p>
           <p>
             Google Analytics sets first-party cookies on this site. The{" "}
@@ -53,7 +60,7 @@ function OptionalServices() {
           Privacy settings.
         </p>
       ) : (
-        <p>Search performance reporting is switched off.</p>
+        <p>We do not collect separate reports on page or search speed.</p>
       )}
       {adsEnabled ? (
         <p>
@@ -153,10 +160,9 @@ export function Information({
           <h2>What stays on your device</h2>
           <p>
             The solvers compare your letters and clues with dictionary data in
-            your browser. There is no account or online profile. Your recent and
-            unfinished searches, saved words, preferences and puzzle records are
-            local to this browser. Other people using the same browser profile
-            may see them.
+            your browser. You do not need an account. This browser stores your
+            recent and unfinished searches, saved words, preferences and puzzle
+            records. Other people using the same browser profile may see them.
           </p>
           <p>
             Daily clues and examples come with built-in translations. For other

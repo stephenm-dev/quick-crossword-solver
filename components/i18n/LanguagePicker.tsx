@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { changeInterface } from "@/lib/i18n/switch";
+import { gaAction } from "@/lib/google-analytics";
 import { useEffect, useRef } from "react";
 import { Check, Globe2, X } from "lucide-react";
 import {
@@ -48,6 +49,8 @@ export function LanguageLinks({
           event.preventDefault();
           return;
         }
+        if (language !== code)
+          gaAction("language_changed", { interface_language: language });
         changeInterface(target);
       }}
     >

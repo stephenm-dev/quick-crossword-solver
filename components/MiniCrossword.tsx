@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Lightbulb,
 } from "lucide-react";
+import { gaAction } from "@/lib/google-analytics";
 import {
   adjacentCell,
   checkMini,
@@ -122,6 +123,7 @@ function Grid({ mini }: { mini: Mini }) {
     const next = revealCell(mini, play, selected);
     if (next === play) return;
     save(next);
+    gaAction("puzzle_letter_revealed", { game: "mini" });
     setWrong([]);
     setFeedback(
       "Revealed " +
@@ -130,11 +132,14 @@ function Grid({ mini }: { mini: Mini }) {
     );
   }
   function check() {
+    if (solved) return;
     const mistakes = gridMistakes(mini, play);
     const next = checkMini(mini, play);
     save(next);
+    gaAction("puzzle_checked", { game: "mini" });
     setWrong(mistakes);
     if (next.solved) {
+      gaAction("puzzle_completed", { game: "mini" });
       unlock("mini");
       setFeedback("");
     } else if (mistakes.length) {
@@ -292,7 +297,7 @@ function Grid({ mini }: { mini: Mini }) {
               Solved in {play.checks} {play.checks === 1 ? "check" : "checks"}{" "}
               with {shown.length} revealed.
             </p>
-            <ShareScore score={miniScore(play)} path="/mini-crossword" />
+            <ShareScore score={miniScore(play)} game="mini" />
           </div>
         ) : (
           <>

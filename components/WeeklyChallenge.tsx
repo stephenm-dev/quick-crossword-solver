@@ -10,6 +10,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { addDays, checkAnswer, revealLetter, type Play } from "@/lib/daily";
+import { gaAction } from "@/lib/google-analytics";
 import {
   monday,
   resumeWeekly,
@@ -60,7 +61,10 @@ function Rounds({ week }: { week: string }) {
     const next = rounds.map((p, index) => (index === selected ? updated : p));
     setError("");
     set({ ...progress, rounds: next });
-    if (next.every((p) => p.result === "solved")) unlock("weekly");
+    if (!complete && next.every((p) => p.result === "solved")) {
+      gaAction("puzzle_completed", { game: "weekly" });
+      unlock("weekly");
+    }
   }
   function check() {
     if (solved) return;
@@ -69,6 +73,7 @@ function Rounds({ week }: { week: string }) {
       return;
     }
     const next = checkAnswer(play, current.answer, false);
+    gaAction("puzzle_checked", { game: "weekly" });
     save(next);
     if (next.result !== "solved")
       setError("Not quite. Try a different answer.");
@@ -155,7 +160,10 @@ function Rounds({ week }: { week: string }) {
               <button
                 type="button"
                 disabled={play.hint}
-                onClick={() => save({ ...play, hint: true })}
+                onClick={() => {
+                  save({ ...play, hint: true });
+                  gaAction("puzzle_hint", { game: "weekly" });
+                }}
               >
                 <Lightbulb size={18} aria-hidden />
                 {play.hint ? "Hint used" : "Get hint"}
@@ -166,7 +174,10 @@ function Rounds({ week }: { week: string }) {
                   !play.letters.includes("?") ||
                   play.locked.length >= current.answer.length - 1
                 }
-                onClick={() => save(revealLetter(play, current.answer))}
+                onClick={() => {
+                  save(revealLetter(play, current.answer));
+                  gaAction("puzzle_letter_revealed", { game: "weekly" });
+                }}
               >
                 <SpellCheck size={19} aria-hidden />
                 Reveal letter
@@ -188,10 +199,7 @@ function Rounds({ week }: { week: string }) {
                   <Trophy size={22} aria-hidden />
                   Weekly challenge complete!
                 </p>
-                <ShareScore
-                  score={weeklyScore(progress)}
-                  path="/weekly-challenge"
-                />
+                <ShareScore score={weeklyScore(progress)} game="weekly" />
               </>
             ) : (
               <button

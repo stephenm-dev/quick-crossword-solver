@@ -21,6 +21,7 @@ import {
   type ReactNode,
 } from "react";
 import { usePreference, useSpelling } from "@/lib/preferences";
+import { gaAction } from "@/lib/google-analytics";
 import { routePrefetch } from "@/lib/prefetch";
 import { ReadingSettings } from "./ReadingSettings";
 import { Brand, ToolArt } from "./Art";
@@ -172,7 +173,10 @@ export function Navigation() {
               : undefined
         }
         aria-current={current ? "page" : undefined}
-        onClick={closeAll}
+        onClick={() => {
+          if (!saved) gaAction("menu_selected", { menu_destination: slug });
+          closeAll();
+        }}
       >
         {typeof Icon === "string" ? (
           <ToolArt type={Icon} />
@@ -306,7 +310,10 @@ export function Navigation() {
                   prefetch={false}
                   className="nav-link tools-directory"
                   aria-current={path === "/tools" ? "page" : undefined}
-                  onClick={closeAll}
+                  onClick={() => {
+                    gaAction("menu_selected", { menu_destination: "tools" });
+                    closeAll();
+                  }}
                 >
                   <LayoutGrid size={18} aria-hidden />
                   <span>{t?.englishTools ?? "All tools"}</span>
@@ -327,7 +334,11 @@ export function Navigation() {
               className="theme-toggle icon-button"
               aria-label={themeLabel}
               title={themeLabel}
-              onClick={() => setTheme(dark ? "light" : "dark")}
+              onClick={() => {
+                const next = dark ? "light" : "dark";
+                setTheme(next);
+                gaAction("theme_changed", { colour_theme: next });
+              }}
             >
               {dark ? <Sun size={21} /> : <Moon size={21} />}
               <span>{themeLabel}</span>

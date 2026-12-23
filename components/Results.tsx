@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import type { WordResult, SearchQuery } from "@/lib/engine";
 import { useSaved } from "@/lib/preferences";
+import { gaAction } from "@/lib/google-analytics";
 import { useTranslation } from "@/components/i18n/Translation";
 import { routeFor, type Language } from "@/lib/i18n/locales";
 import { fieldCopy } from "@/lib/i18n/fields";
@@ -55,6 +56,7 @@ export function WordActions({ entry }: { entry: WordResult }) {
     try {
       await navigator.clipboard.writeText(word);
       setMessage(copied);
+      gaAction("word_copied");
     } catch {
       setMessage(t?.copyFailed ?? "Select the word to copy it");
     }
@@ -88,7 +90,10 @@ export function WordActions({ entry }: { entry: WordResult }) {
       <button
         className="icon-button"
         aria-pressed={active}
-        onClick={() => toggle(entry)}
+        onClick={() => {
+          toggle(entry);
+          gaAction(active ? "word_removed" : "word_saved");
+        }}
         title={t ? bookmark : active ? "Remove from saved words" : "Save word"}
         aria-label={bookmark + " " + word}
       >
@@ -248,6 +253,7 @@ export function Results({
   )
     kinds.push("original");
   function changePage(n: number) {
+    gaAction("results_paged");
     setPage(n);
     heading.current?.focus();
     heading.current?.scrollIntoView({ block: "start" });
@@ -297,6 +303,7 @@ export function Results({
                     value={kind}
                     onChange={(e) => {
                       setKind(e.target.value);
+                      gaAction("results_filtered");
                       setPage(0);
                     }}
                   >
@@ -314,6 +321,7 @@ export function Results({
                     value={category}
                     onChange={(e) => {
                       setCategory(e.target.value);
+                      gaAction("results_filtered");
                       setPage(0);
                     }}
                   >
@@ -334,6 +342,7 @@ export function Results({
                     value={length}
                     onChange={(e) => {
                       setLength(e.target.value);
+                      gaAction("results_filtered");
                       setPage(0);
                     }}
                   >
@@ -350,6 +359,7 @@ export function Results({
                   value={sort}
                   onChange={(e) => {
                     setSort(e.target.value);
+                    gaAction("results_sorted");
                     setPage(0);
                   }}
                 >

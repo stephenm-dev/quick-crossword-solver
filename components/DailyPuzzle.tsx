@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { DailyArt } from "@/components/Art";
 import { LetterTiles } from "@/components/LetterTiles";
+import { gaAction } from "@/lib/google-analytics";
 import { routePrefetch } from "@/lib/prefetch";
 import {
   addDays,
@@ -138,6 +139,11 @@ function PuzzleForm({
       !past && day === londonDay(Date.now()),
     );
     save(next);
+    if (!past) {
+      gaAction("puzzle_checked", { game: "daily" });
+      if (next.result === "solved")
+        gaAction("puzzle_completed", { game: "daily" });
+    }
     setConfirm(false);
     setError(
       next.result === "solved"
@@ -149,12 +155,12 @@ function PuzzleForm({
   async function share() {
     const text = shareText(day, play, window.location.origin);
     try {
-      if (navigator.share) {
-        await navigator.share({ text });
-        return;
+      if (navigator.share) await navigator.share({ text });
+      else {
+        await navigator.clipboard.writeText(text);
+        setFeedback(t?.copied ?? "Result copied.");
       }
-      await navigator.clipboard.writeText(text);
-      setFeedback(t?.copied ?? "Result copied.");
+      if (!past) gaAction("puzzle_shared", { game: "daily" });
     } catch (e) {
       if (!(e instanceof Error && e.name === "AbortError")) setFeedback(text);
     }
@@ -237,6 +243,7 @@ function PuzzleForm({
               onClick={() => {
                 setError("");
                 save({ ...play, hint: true });
+                if (!past) gaAction("puzzle_hint", { game: "daily" });
               }}
             >
               <Lightbulb aria-hidden size={18} />
@@ -252,6 +259,8 @@ function PuzzleForm({
                 setError("");
                 setConfirm(false);
                 save(revealLetter(play, answer));
+                if (!past)
+                  gaAction("puzzle_letter_revealed", { game: "daily" });
               }}
             >
               <SpellCheck aria-hidden size={19} />
@@ -278,6 +287,7 @@ function PuzzleForm({
                     setConfirm(false);
                     setError("");
                     save({ ...play, result: "revealed", letters: answer });
+                    if (!past) gaAction("puzzle_revealed", { game: "daily" });
                   }}
                 >
                   {t?.reveal ?? "Show answer"}
